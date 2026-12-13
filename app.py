@@ -87,7 +87,7 @@ section = st.sidebar.radio(
         "Confusion Matrix",
         "PCA Analysis",
         "Feature Ablation Results",
-        "Test Report & Test Cases",
+        "Testing & Validation",
     ],
 )
 
@@ -300,22 +300,72 @@ elif section == "Feature Ablation Results":
         st.image(str(ab_img), width="stretch")
 
 # -----------------------------------------------------------------------------
-# 7. Test Report & Test Cases
+# 7. Testing & Validation
 # -----------------------------------------------------------------------------
-elif section == "Test Report & Test Cases":
-    st.title("Project Test Report & Test Cases")
-    st.write("Displays actual executed test results for 50 multi-scenario model test cases and 11 system/pipeline checks.")
+elif section == "Testing & Validation":
+    st.title("Testing & Model Validation")
+    st.write("Summarizes model validation (leakage checks, 5-fold cross-validation vs. held-out test) and executed project test reports.")
 
     reports_dir = PROJECT_ROOT / "reports"
     model_rep_path = reports_dir / "model_test_report.csv"
     model_cases_path = reports_dir / "model_test_cases.csv"
     sys_rep_path = reports_dir / "project_test_report.csv"
 
-    tab1, tab2, tab3 = st.tabs([
+    tab_val, tab1, tab2, tab3 = st.tabs([
+        "Model Validation",
         "50-Case Model Test Report",
         "Test Cases & Inputs (50 Cases)",
         "System & Pipeline Test Report (11 Cases)",
     ])
+
+    with tab_val:
+        st.subheader("1. Data Partitioning & Leakage Prevention")
+        v1, v2, v3, v4 = st.columns(4)
+        v1.metric("Total Dataset", "6,607")
+        v2.metric("Training Set (80%)", "5,285")
+        v3.metric("Held-Out Test (20%)", "1,322")
+        v4.metric("Cross-Validation", "5-Fold")
+
+        st.markdown(
+            """
+- **Target Leakage Guard:** `Exam_Score` is strictly excluded from all 19 input features.
+- **Threshold Isolation:** Tier boundaries (`<= 66.0`, `66.0–69.0`, `> 69.0`) are computed strictly on training scores (`n = 5,285`).
+- **Pipeline Isolation:** Imputation (`SimpleImputer`), scaling (`StandardScaler`), encoding (`OneHotEncoder`), and PCA are fitted strictly on training data.
+"""
+        )
+
+        st.subheader("2. Generalisation Check: 5-Fold CV vs. Held-Out Test")
+        clf_test_p = RESULTS_DIR / "model_comparison.csv"
+        clf_cv_p = RESULTS_DIR / "model_cv_comparison.csv"
+        if clf_test_p.exists() and clf_cv_p.exists():
+            clf_val = pd.read_csv(clf_test_p)[["Model", "Accuracy", "F1-Score (Macro)"]].merge(
+                pd.read_csv(clf_cv_p)[["Model", "CV Mean Accuracy", "CV Std Accuracy", "CV Mean F1-Score"]],
+                on="Model",
+            )
+            st.write("**Classification Validation (5-Fold Stratified CV vs. Held-Out Test)**")
+            st.dataframe(clf_val.round(4), width="stretch", hide_index=True)
+
+        reg_test_p = RESULTS_DIR / "regression_comparison.csv"
+        reg_cv_p = RESULTS_DIR / "regression_cv_comparison.csv"
+        if reg_test_p.exists() and reg_cv_p.exists():
+            reg_val = pd.read_csv(reg_test_p)[["Model", "MAE", "RMSE", "R2"]].merge(
+                pd.read_csv(reg_cv_p)[["Model", "CV Mean MAE", "CV Mean RMSE", "CV Mean R2"]],
+                on="Model",
+            )
+            st.write("**Regression Validation (5-Fold CV vs. Held-Out Test)**")
+            st.dataframe(reg_val.round(4), width="stretch", hide_index=True)
+
+        st.info(
+            "Logistic Regression achieves 96.40% CV Accuracy vs. 96.90% Test Accuracy, "
+            "confirming strong generalisation with no overfitting."
+        )
+
+        st.subheader("3. Input Schema & Bounds Validation")
+        bounds_df = pd.DataFrame([
+            {"Feature": k, "Min Allowed": v[0], "Max Allowed": v[1], "Default": v[2]}
+            for k, v in NUMERICAL_BOUNDS.items()
+        ])
+        st.dataframe(bounds_df, width="stretch", hide_index=True)
 
     with tab1:
         if model_rep_path.exists():

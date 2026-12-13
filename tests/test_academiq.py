@@ -267,7 +267,7 @@ def run_all_tests() -> list[dict]:
             "Confusion Matrix",
             "PCA Analysis",
             "Feature Ablation Results",
-            "Test Report & Test Cases",
+            "Testing & Validation",
         ]
         for sec in sections:
             at.sidebar.radio[0].set_value(sec).run()
