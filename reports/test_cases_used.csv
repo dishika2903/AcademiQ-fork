@@ -1,0 +1,12 @@
+Test Case ID,Category,Test Description,Input,Expected Output
+TC-01,Dataset Loading,Dataset loading and schema verification,data/raw/Student Performance Factors.csv,"Shape (6607, 20) with Exam_Score and 19 predictors"
+TC-02,Missing Values,Missing-value detection and training-fitted imputation,Raw dataset (235 missing cells) -> saved preprocessor.pkl,0 NaN values after preprocessing
+TC-03,Duplicate Handling,Duplicate record detection and removal,Raw dataset + 1 injected duplicate row,0 duplicates in raw data; injected duplicate removed
+TC-04,Preprocessing & Leakage,Data preprocessing split integrity and zero Exam_Score leakage,data/processed/train_*.csv and test_*.csv,"5285 train / 1322 test rows, 0 NaNs, Exam_Score excluded"
+TC-05,Model Artifacts,Trained classification and regression model artifacts verification,models/saved_models/*.pkl,All 6 trained pipelines exist and load cleanly
+TC-06,Classification Prediction,Single-student prediction and class probability validation,Median baseline student profile (19 features),"Valid class in {Developing, Proficient, Advanced} & sum(probs)=1.0"
+TC-07,Classification Evaluation,Held-out test classification metrics and 3x3 confusion matrix check,test_cleaned.csv (n=1322) -> logistic_regression.pkl,3x3 Confusion Matrix summing to 1322; Acc > 0.90; Macro F1 > 0.90
+TC-08,Invalid Inputs,"Invalid, out-of-bounds, and missing user input handling",Missing Attendance; Attendance=150; Gender='Other',Validation rejects all 3 invalid inputs; pipeline does not crash
+TC-09,Boundary Values,Boundary numerical input values (min and max bounds),All numerical features at min bounds vs max bounds,Both pass validation and return valid class predictions
+TC-10,Streamlit Application,Streamlit application navigation and dual prediction form execution,app.py via streamlit.testing.v1.AppTest (all 6 sections + submit),0 exceptions; both category and regression score displayed
+TC-11,Regression Prediction & Evaluation,Regression score prediction and held-out test metrics check,Sample profile + results/regression_comparison.csv,"Valid score in [40, 100]; MLR Test R2 > 0.70 and MAE < 0.60"

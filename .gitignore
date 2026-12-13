@@ -59,5 +59,7 @@ desktop.ini
 # Markdown documentation (ignore all companion/explanation notes, keep main README.md)
 *.md
 !README.md
+!PROJECT_DOCUMENTATION.md
+!VIVA_PREPARATION_GUIDE.md
 
 

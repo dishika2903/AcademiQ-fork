@@ -1,24 +1,17 @@
 """
-AcademiQ - Streamlit Frontend
-Multi-page academic performance prediction and analysis dashboard.
+AcademiQ - Student Performance Classification Dashboard
 Run with: streamlit run app.py
 """
 
-import warnings
-warnings.filterwarnings("ignore")
-
-import streamlit as st
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import joblib
 from pathlib import Path
+import joblib
+import pandas as pd
+import streamlit as st
 
-# --- Path Setup ---
 PROJECT_ROOT = Path(__file__).resolve().parent
-MODEL_PATH   = PROJECT_ROOT / "models" / "AcademiQ_Multiple_Linear_Regression.pkl"
+MODELS_DIR = PROJECT_ROOT / "models" / "saved_models"
+RESULTS_DIR = PROJECT_ROOT / "results"
 
-# --- Feature Config ---
 FEATURE_COLUMNS = [
     "Hours_Studied", "Attendance", "Parental_Involvement", "Access_to_Resources",
     "Extracurricular_Activities", "Sleep_Hours", "Previous_Scores", "Motivation_Level",
@@ -26,506 +19,336 @@ FEATURE_COLUMNS = [
     "School_Type", "Peer_Influence", "Physical_Activity", "Learning_Disabilities",
     "Parental_Education_Level", "Distance_from_Home", "Gender",
 ]
-CATEGORICAL_OPTIONS = {
-    "Parental_Involvement":    ["Low", "Medium", "High"],
-    "Access_to_Resources":     ["Low", "Medium", "High"],
-    "Extracurricular_Activities": ["No", "Yes"],
-    "Motivation_Level":        ["Low", "Medium", "High"],
-    "Internet_Access":         ["No", "Yes"],
-    "Family_Income":           ["Low", "Medium", "High"],
-    "Teacher_Quality":         ["Low", "Medium", "High"],
-    "School_Type":             ["Public", "Private"],
-    "Peer_Influence":          ["Negative", "Neutral", "Positive"],
-    "Learning_Disabilities":   ["No", "Yes"],
-    "Parental_Education_Level":["High School", "College", "Postgraduate"],
-    "Distance_from_Home":      ["Near", "Moderate", "Far"],
-    "Gender":                  ["Male", "Female"],
+
+NUMERICAL_BOUNDS = {
+    "Hours_Studied": (1, 44, 20),
+    "Attendance": (60, 100, 80),
+    "Sleep_Hours": (4, 10, 7),
+    "Previous_Scores": (50, 100, 75),
+    "Tutoring_Sessions": (0, 8, 1),
+    "Physical_Activity": (0, 6, 3),
 }
 
-# --- Page Config ---
-st.set_page_config(
-    page_title="AcademiQ",
-    page_icon="🎓",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+CATEGORICAL_OPTIONS = {
+    "Parental_Involvement": ["Low", "Medium", "High"],
+    "Access_to_Resources": ["Low", "Medium", "High"],
+    "Extracurricular_Activities": ["No", "Yes"],
+    "Motivation_Level": ["Low", "Medium", "High"],
+    "Internet_Access": ["No", "Yes"],
+    "Family_Income": ["Low", "Medium", "High"],
+    "Teacher_Quality": ["Low", "Medium", "High"],
+    "School_Type": ["Public", "Private"],
+    "Peer_Influence": ["Negative", "Neutral", "Positive"],
+    "Learning_Disabilities": ["No", "Yes"],
+    "Parental_Education_Level": ["High School", "College", "Postgraduate"],
+    "Distance_from_Home": ["Near", "Moderate", "Far"],
+    "Gender": ["Male", "Female"],
+}
 
-# --- Load Model ---
+
+def validate_student_input(data: dict) -> tuple[bool, str]:
+    """Validate all 19 student input features against dataset schema and bounds."""
+    missing_keys = [col for col in FEATURE_COLUMNS if col not in data or data[col] is None]
+    if missing_keys:
+        return False, f"Missing required feature(s): {', '.join(missing_keys)}"
+
+    for col, (lo, hi, _) in NUMERICAL_BOUNDS.items():
+        val = data[col]
+        if not isinstance(val, (int, float)) or isinstance(val, bool):
+            return False, f"{col} must be a number."
+        if val < lo or val > hi:
+            return False, f"{col} must be between {lo} and {hi} (got {val})."
+
+    for col, opts in CATEGORICAL_OPTIONS.items():
+        if data[col] not in opts:
+            return False, f"{col} must be one of {opts} (got {data[col]})."
+
+    return True, "Valid input"
+
+
 @st.cache_resource
-def load_model():
-    return joblib.load(MODEL_PATH)
+def load_artifacts():
+    preprocessor = joblib.load(MODELS_DIR / "preprocessor.pkl")
+    clf_model = joblib.load(MODELS_DIR / "logistic_regression.pkl")
+    reg_model = joblib.load(MODELS_DIR / "multiple_linear_regression.pkl")
+    return preprocessor, clf_model, reg_model
 
-# --- Helper: Tier Logic ---
-def get_tier(score: float):
-    if score <= 66.0:
-        return "Developing", "#E74C3C", "Student may benefit from targeted academic support."
-    elif score <= 69.0:
-        return "Proficient", "#F39C12", "Student is performing at expected baseline standards."
-    else:
-        return "Advanced", "#27AE60", "Student demonstrates strong academic mastery."
 
-# --- Sidebar Navigation ---
-st.sidebar.markdown("# 🎓 AcademiQ")
-st.sidebar.markdown("*Student Performance Prediction*")
-st.sidebar.divider()
-page = st.sidebar.radio(
-    "Navigate",
-    ["🏠 Home", "📊 Data & EDA", "🤖 Model Results", "🏆 Feature Analysis",
-     "🎯 Predict Score", "🔄 What-If Analysis"],
-    label_visibility="collapsed",
+st.set_page_config(page_title="AcademiQ Classification", layout="wide")
+
+st.sidebar.title("AcademiQ")
+st.sidebar.caption("Student Performance Classification")
+section = st.sidebar.radio(
+    "Navigation",
+    [
+        "Home / Project Overview",
+        "Student Performance Prediction",
+        "Model Performance Comparison",
+        "Confusion Matrix",
+        "PCA Analysis",
+        "Feature Ablation Results",
+        "Test Report & Test Cases",
+    ],
 )
-st.sidebar.divider()
-st.sidebar.caption("Champion Model: Multiple Linear Regression\nTest R² = 0.7699 · MAE = 0.45 pts")
 
-# =============================================================================
-# PAGE 1: HOME
-# =============================================================================
-if page == "🏠 Home":
-    st.title("🎓 AcademiQ")
-    st.subheader("Student Academic Performance Prediction & Analysis")
-    st.markdown(
-        "AcademiQ is a Machine Learning project that **predicts students' final exam scores** (0-100) "
-        "and analyses which student factors most associate with academic performance."
+# -----------------------------------------------------------------------------
+# 1. Home / Project Overview
+# -----------------------------------------------------------------------------
+if section == "Home / Project Overview":
+    st.title("AcademiQ: Student Performance Prediction")
+    st.write(
+        "AcademiQ predicts both a student's **performance category** "
+        "(**Developing**, **Proficient**, or **Advanced** via Classification) and their "
+        "**continuous exam score** (0–100 via Multiple Linear Regression) using 19 behavioral, "
+        "lifestyle, and contextual features from the Student Performance Factors dataset."
     )
-    st.divider()
 
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("📚 Total Students",  "6,607")
-    col2.metric("🔢 Features",        "19")
-    col3.metric("🏋️ Training Set",    "5,285")
-    col4.metric("🧪 Test Set",        "1,322")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Total Records", "6,607")
+    c2.metric("Input Features", "19")
+    c3.metric("Train / Test Split", "5,285 / 1,322")
+    c4.metric("Target Classes", "3")
 
-    st.divider()
-    st.subheader("Pipeline Overview")
-    st.markdown("""
-| Stage | Notebook | Description |
-|---|---|---|
-| 1 | AcademiQ_01_EDA | Exploratory Data Analysis & Anomaly Detection |
-| 2 | AcademiQ_02_Preprocessing | Leakage-Safe Preprocessing & 80:20 Split |
-| 3 | AcademiQ_03_Regression | SLR · MLR · Polynomial Regression Modeling |
-| 4 | AcademiQ_04_Feature_Analysis | PCA Dimensionality Reduction + MLR Coefficient Analysis |
-| 5 | AcademiQ_05_Final_Integration | Synthesis, Benchmarks & Inference |
-""")
-    st.divider()
-    st.subheader("Performance Tiers")
-    tc1, tc2, tc3 = st.columns(3)
-    tc1.error("**Developing** — Score ≤ 66\nMay benefit from academic support")
-    tc2.warning("**Proficient** — 66 < Score ≤ 69\nMeeting baseline standards")
-    tc3.success("**Advanced** — Score > 69\nDemonstrating strong mastery")
+    st.subheader("Target Performance Categories")
+    thresh_path = RESULTS_DIR / "thresholds.csv"
+    if thresh_path.exists():
+        st.dataframe(pd.read_csv(thresh_path), width="stretch", hide_index=True)
+    st.info(
+        "Thresholds (<= 66.0, 66.0–69.0, > 69.0) are derived strictly from training-set "
+        "Exam_Score tertiles. Exam_Score is never used as an input feature."
+    )
 
-# =============================================================================
-# PAGE 2: DATA & EDA
-# =============================================================================
-elif page == "📊 Data & EDA":
-    st.title("📊 Data Exploration & EDA")
+    st.subheader("Workflow Summary")
+    st.markdown(
+        """
+1. **Data Preprocessing:** Duplicate check, missing-value imputation (training median/mode), `StandardScaler`, and `OneHotEncoder` fitted on training data only.
+2. **Classification Models:** Logistic Regression, Decision Tree, and Random Forest trained on the same 80:20 split.
+3. **Regression Models:** Simple Linear Regression (`Hours_Studied`) and Multiple Linear Regression (all 19 features) for continuous `Exam_Score` prediction.
+4. **PCA Experiment:** PCA retaining 95% cumulative variance compared against the original-feature baseline.
+5. **Feature Ablation:** Measures the accuracy and Macro F1 impact of removing individual features or feature groups.
+"""
+    )
 
-    @st.cache_data
-    def load_raw():
-        for p in [
-            PROJECT_ROOT / "data" / "raw" / "Student Performance Factors.csv",
-            PROJECT_ROOT / "notebooks" / "Student Performance Factors.csv",
-        ]:
-            if p.exists():
-                return pd.read_csv(p)
-        raise FileNotFoundError("Raw dataset not found")
+# -----------------------------------------------------------------------------
+# 2. Student Performance Prediction
+# -----------------------------------------------------------------------------
+elif section == "Student Performance Prediction":
+    st.title("Student Performance Prediction")
+    st.write("Enter student attributes below to predict both the **Performance Category** (Logistic Regression) and **Exam Score** (Multiple Linear Regression).")
 
     try:
-        df = load_raw()
-        st.success(f"Dataset loaded: {df.shape[0]:,} rows x {df.shape[1]} columns")
+        preprocessor, clf_model, reg_model = load_artifacts()
+    except FileNotFoundError:
+        st.error("Saved model artifacts not found in models/saved_models/. Run notebooks/AcademiQ_Classification.ipynb first.")
+        st.stop()
 
-        st.subheader("Dataset Preview")
-        st.dataframe(df.head(10), use_container_width=True)
+    with st.form("prediction_form"):
+        col1, col2 = st.columns(2)
+        inputs = {}
 
-        st.divider()
-        col_stat1, col_stat2, col_stat3, col_stat4 = st.columns(4)
-        col_stat1.metric("Mean Score",   f"{df['Exam_Score'].mean():.2f}")
-        col_stat2.metric("Median Score", f"{df['Exam_Score'].median():.2f}")
-        col_stat3.metric("Std Dev",      f"{df['Exam_Score'].std():.2f}")
-        col_stat4.metric("Score Range",  f"{df['Exam_Score'].min():.0f} - {df['Exam_Score'].max():.0f}")
+        with col1:
+            st.subheader("Academic & Lifestyle")
+            inputs["Hours_Studied"] = st.slider("Hours Studied / week", *NUMERICAL_BOUNDS["Hours_Studied"])
+            inputs["Attendance"] = st.slider("Attendance (%)", *NUMERICAL_BOUNDS["Attendance"])
+            inputs["Previous_Scores"] = st.slider("Previous Scores", *NUMERICAL_BOUNDS["Previous_Scores"])
+            inputs["Tutoring_Sessions"] = st.slider("Tutoring Sessions / month", *NUMERICAL_BOUNDS["Tutoring_Sessions"])
+            inputs["Sleep_Hours"] = st.slider("Sleep Hours / night", *NUMERICAL_BOUNDS["Sleep_Hours"])
+            inputs["Physical_Activity"] = st.slider("Physical Activity (hrs/week)", *NUMERICAL_BOUNDS["Physical_Activity"])
+            inputs["Extracurricular_Activities"] = st.selectbox("Extracurricular Activities", CATEGORICAL_OPTIONS["Extracurricular_Activities"])
+            inputs["Learning_Disabilities"] = st.selectbox("Learning Disabilities", CATEGORICAL_OPTIONS["Learning_Disabilities"])
+            inputs["Internet_Access"] = st.selectbox("Internet Access", CATEGORICAL_OPTIONS["Internet_Access"])
+            inputs["Gender"] = st.selectbox("Gender", CATEGORICAL_OPTIONS["Gender"])
 
-        st.divider()
-        st.subheader("Exam Score Distribution")
-        fig, ax = plt.subplots(figsize=(10, 4))
-        ax.hist(df["Exam_Score"], bins=30, color="#4C72B0", edgecolor="white", linewidth=0.6)
-        ax.axvline(df["Exam_Score"].mean(),   color="#DD4444", linestyle="--", linewidth=1.8,
-                   label=f"Mean = {df['Exam_Score'].mean():.2f}")
-        ax.axvline(df["Exam_Score"].median(), color="#228B22", linestyle=":",  linewidth=1.8,
-                   label=f"Median = {df['Exam_Score'].median():.2f}")
-        ax.set_xlabel("Exam Score (0-100)", fontsize=12)
-        ax.set_ylabel("Number of Students", fontsize=12)
-        ax.set_title("Distribution of Exam Scores", fontsize=13, fontweight="bold")
-        ax.legend(fontsize=11)
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close()
+        with col2:
+            st.subheader("Family & School Context")
+            inputs["Parental_Involvement"] = st.selectbox("Parental Involvement", CATEGORICAL_OPTIONS["Parental_Involvement"])
+            inputs["Access_to_Resources"] = st.selectbox("Access to Resources", CATEGORICAL_OPTIONS["Access_to_Resources"])
+            inputs["Motivation_Level"] = st.selectbox("Motivation Level", CATEGORICAL_OPTIONS["Motivation_Level"])
+            inputs["Family_Income"] = st.selectbox("Family Income", CATEGORICAL_OPTIONS["Family_Income"])
+            inputs["Teacher_Quality"] = st.selectbox("Teacher Quality", CATEGORICAL_OPTIONS["Teacher_Quality"])
+            inputs["School_Type"] = st.selectbox("School Type", CATEGORICAL_OPTIONS["School_Type"])
+            inputs["Peer_Influence"] = st.selectbox("Peer Influence", CATEGORICAL_OPTIONS["Peer_Influence"])
+            inputs["Parental_Education_Level"] = st.selectbox("Parental Education Level", CATEGORICAL_OPTIONS["Parental_Education_Level"])
+            inputs["Distance_from_Home"] = st.selectbox("Distance from Home", CATEGORICAL_OPTIONS["Distance_from_Home"])
 
-        st.divider()
-        st.subheader("Correlation Heatmap (Numerical Features)")
-        try:
-            import seaborn as sns
-            num_cols = df.select_dtypes(include="number").columns.tolist()
-            corr = df[num_cols].corr()
-            fig2, ax2 = plt.subplots(figsize=(10, 7))
-            sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0,
-                        linewidths=0.5, linecolor="white", ax=ax2, annot_kws={"size": 10})
-            ax2.set_title("Correlation Heatmap - Numerical Features", fontsize=13, fontweight="bold")
-            plt.tight_layout()
-            st.pyplot(fig2)
-            plt.close()
-        except ImportError:
-            st.info("Install seaborn (pip install seaborn) to view the correlation heatmap.")
+        submitted = st.form_submit_button("Predict Performance Category")
 
-        st.divider()
-        st.subheader("Missing Values Summary")
-        missing = df.isnull().sum().reset_index()
-        missing.columns = ["Feature", "Missing Count"]
-        missing["Missing %"] = (missing["Missing Count"] / len(df) * 100).round(2)
-        st.dataframe(missing[missing["Missing Count"] > 0], use_container_width=True, hide_index=True)
-        if missing["Missing Count"].sum() == 0:
-            st.success("No missing values found in the raw dataset after cleaning.")
-
-    except FileNotFoundError as e:
-        st.error(f"Data file not found: {e}")
-
-# =============================================================================
-# PAGE 3: MODEL RESULTS
-# =============================================================================
-elif page == "🤖 Model Results":
-    st.title("🤖 Model Comparison & Results")
-
-    st.subheader("Benchmark Performance (Test Set, n = 1,322)")
-    bench = pd.DataFrame({
-        "Model": ["Simple Linear Regression", "Multiple Linear Regression", "Polynomial Regression (Deg-2)"],
-        "Features": ["Hours_Studied Only", "All 19 Factors", "All 19 + Interactions"],
-        "Test R2": [0.2320, 0.7699, 0.7684],
-        "Test MAE (pts)": [2.4476, 0.4498, 0.4660],
-        "Test RMSE (pts)": [3.2948, 1.8033, 1.8093],
-        "Status": ["Baseline (Underfitting)", "CHAMPION MODEL", "Capacity Plateau"],
-    })
-    st.dataframe(bench, use_container_width=True, hide_index=True)
-
-    st.divider()
-    mc1, mc2, mc3, mc4 = st.columns(4)
-    mc1.metric("Champion R²",    "0.7699",   "+0.5379 vs Baseline")
-    mc2.metric("Champion MAE",   "0.45 pts", "-2.00 pts vs Baseline")
-    mc3.metric("Champion RMSE",  "1.80 pts", "-1.49 pts vs Baseline")
-    mc4.metric("Within ±1 Mark", "98.64%",   "99.47% within ±2 marks")
-
-    st.divider()
-    st.subheader("5-Fold Cross-Validation Results")
-    cv_path = PROJECT_ROOT / "results" / "regression" / "AcademiQ_Regression_CV_Results.csv"
-    if cv_path.exists():
-        cv_df = pd.read_csv(cv_path)
-        st.dataframe(cv_df, use_container_width=True, hide_index=True)
-        st.info("Low variance across CV folds confirms the model generalises well and is not overfitted.")
-    else:
-        st.warning("CV results file not found. Run notebook 03 first.")
-
-    st.divider()
-    st.subheader("Actual vs Predicted — MLR (Test Set)")
-    img_avp = PROJECT_ROOT / "results" / "final" / "AcademiQ_Actual_vs_Predicted.png"
-    if img_avp.exists():
-        st.image(str(img_avp), use_column_width=True)
-    else:
-        st.info("Run the updated AcademiQ_03_Regression notebook to generate this chart.")
-
-    st.divider()
-    st.subheader("Why MLR Was Selected")
-    st.markdown("""
-1. **Superior Generalisation**: Highest R² (0.7699) and lowest MAE (0.45 pts) on the held-out test set.
-2. **Occam's Razor**: Polynomial Regression adds 500+ interaction parameters but fails to improve R² (0.7684) while slightly worsening MAE.
-3. **Full Interpretability**: Coefficients directly quantify each student factor's contribution — explainable to educators, parents, and students.
-""")
-
-# =============================================================================
-# PAGE 4: FEATURE ANALYSIS
-# =============================================================================
-elif page == "🏆 Feature Analysis":
-    st.title("🏆 Student Factor & PCA Analysis")
-
-    pca_ev_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_PCA_Explained_Variance.csv"
-    pca_cmp_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_PCA_Regression_Comparison.csv"
-    coef_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_MLR_Feature_Coefficients.csv"
-
-    if pca_ev_path.exists() and coef_path.exists():
-        ev_df = pd.read_csv(pca_ev_path)
-        coef_df = pd.read_csv(coef_path)
-
-        retained_pcs = int(ev_df["Retained_95Pct"].sum())
-        retained_var = float(ev_df.loc[ev_df["Retained_95Pct"], "Explained_Variance_Ratio"].sum())
-
-        st.subheader("PCA Dimensionality Reduction (95% Variance Target)")
-        pc1, pc2, pc3 = st.columns(3)
-        pc1.metric("Preprocessed Features", f"{len(ev_df)}")
-        pc2.metric("Retained Components", f"{retained_pcs}")
-        pc3.metric("Explained Variance", f"{retained_var * 100:.2f}%")
-
-        img_pca_ev = PROJECT_ROOT / "results" / "final" / "AcademiQ_PCA_Explained_Variance.png"
-        if img_pca_ev.exists():
-            st.image(str(img_pca_ev), use_column_width=True)
+    if submitted:
+        is_valid, msg = validate_student_input(inputs)
+        if not is_valid:
+            st.error(msg)
         else:
-            st.warning("PCA explained variance plot not found. Run notebook 04 (AcademiQ_04_Feature_Analysis.ipynb) to regenerate it.")
+            input_df = pd.DataFrame([inputs], columns=FEATURE_COLUMNS)
+            # Verify saved preprocessor transforms cleanly, and predict via saved pipelines
+            _ = preprocessor.transform(input_df)
+            pred_label = str(clf_model.predict(input_df)[0])
+            probs = clf_model.predict_proba(input_df)[0]
+            classes = list(clf_model.classes_)
+            prob_df = pd.DataFrame({"Category": classes, "Probability": probs}).sort_values("Probability", ascending=False)
 
-        if pca_cmp_path.exists():
-            st.divider()
-            st.subheader("PCA + MLR vs Baseline Regression Comparison")
-            cmp_df = pd.read_csv(pca_cmp_path)
-            st.dataframe(cmp_df, use_container_width=True, hide_index=True)
-            st.info(
-                "PCA compresses 43 standardized features into 28 orthogonal components (95.64% variance), "
-                "but unsupervised dimensionality reduction lowers test R² compared to full-feature MLR."
-            )
+            pred_score = float(reg_model.predict(input_df)[0])
 
-        st.divider()
-        st.subheader("Champion MLR Feature Coefficients (Top 15)")
-        st.dataframe(coef_df.head(15), use_container_width=True, hide_index=True)
-
-        img_fi = PROJECT_ROOT / "results" / "final" / "AcademiQ_Feature_Importance.png"
-        if img_fi.exists():
-            st.image(str(img_fi), use_column_width=True)
-
-        st.warning("These are correlational associations, not causal proof. Unmeasured confounders may influence both habits and scores simultaneously.")
-
-    else:
-        st.error("Feature analysis results not found. Run notebook 04 first.")
-
-# =============================================================================
-# PAGE 5: PREDICT SCORE
-# =============================================================================
-elif page == "🎯 Predict Score":
-    st.title("🎯 Predict Student Exam Score")
-    st.markdown("Enter a student's details to predict their exam score using the champion MLR model.")
-
-    try:
-        pipeline = load_model()
-
-        with st.form("predict_form"):
-            st.subheader("Academic Habits")
-            c1, c2 = st.columns(2)
-            hours      = c1.slider("Hours Studied per week", 1, 43, 20)
-            attendance = c2.slider("Attendance (%)", 60, 100, 75)
-            prev       = c1.slider("Previous Exam Score", 50, 100, 75)
-            tutoring   = c2.slider("Tutoring Sessions per month", 0, 8, 1)
-
-            st.subheader("Lifestyle & Health")
-            l1, l2 = st.columns(2)
-            sleep    = l1.slider("Sleep Hours per night", 4, 10, 7)
-            physical = l2.slider("Physical Activity (hrs/week)", 0, 6, 3)
-            extra    = l1.selectbox("Extracurricular Activities", CATEGORICAL_OPTIONS["Extracurricular_Activities"])
-
-            st.subheader("Contextual & Demographic")
-            d1, d2 = st.columns(2)
-            parental_inv   = d1.selectbox("Parental Involvement",    CATEGORICAL_OPTIONS["Parental_Involvement"])
-            access         = d2.selectbox("Access to Resources",     CATEGORICAL_OPTIONS["Access_to_Resources"])
-            motivation     = d1.selectbox("Motivation Level",        CATEGORICAL_OPTIONS["Motivation_Level"])
-            internet       = d2.selectbox("Internet Access",         CATEGORICAL_OPTIONS["Internet_Access"])
-            income         = d1.selectbox("Family Income",           CATEGORICAL_OPTIONS["Family_Income"])
-            teacher_q      = d2.selectbox("Teacher Quality",         CATEGORICAL_OPTIONS["Teacher_Quality"])
-            school_type    = d1.selectbox("School Type",             CATEGORICAL_OPTIONS["School_Type"])
-            peer           = d2.selectbox("Peer Influence",          CATEGORICAL_OPTIONS["Peer_Influence"])
-            disability     = d1.selectbox("Learning Disabilities",   CATEGORICAL_OPTIONS["Learning_Disabilities"])
-            parent_edu     = d2.selectbox("Parental Education Level",CATEGORICAL_OPTIONS["Parental_Education_Level"])
-            distance       = d1.selectbox("Distance from Home",      CATEGORICAL_OPTIONS["Distance_from_Home"])
-            gender         = d2.selectbox("Gender",                  CATEGORICAL_OPTIONS["Gender"])
-
-            submitted = st.form_submit_button("Predict Exam Score", use_container_width=True)
-
-        if submitted:
-            input_data = {
-                "Hours_Studied": hours, "Attendance": attendance,
-                "Parental_Involvement": parental_inv, "Access_to_Resources": access,
-                "Extracurricular_Activities": extra, "Sleep_Hours": sleep,
-                "Previous_Scores": prev, "Motivation_Level": motivation,
-                "Internet_Access": internet, "Tutoring_Sessions": tutoring,
-                "Family_Income": income, "Teacher_Quality": teacher_q,
-                "School_Type": school_type, "Peer_Influence": peer,
-                "Physical_Activity": physical, "Learning_Disabilities": disability,
-                "Parental_Education_Level": parent_edu, "Distance_from_Home": distance,
-                "Gender": gender,
-            }
-            input_df = pd.DataFrame([input_data], columns=FEATURE_COLUMNS)
-            score = float(pipeline.predict(input_df)[0])
-            tier_label, tier_color, tier_desc = get_tier(score)
-
-            st.divider()
-            st.subheader("Prediction Result")
             r1, r2 = st.columns(2)
-            r1.metric("Predicted Exam Score", f"{score:.2f} / 100")
-            r2.metric("Performance Tier", tier_label)
+            r1.metric("Predicted Performance Category", pred_label)
+            r2.metric("Predicted Exam Score (Regression)", f"{pred_score:.2f} / 100")
 
-            # Score bar gauge
-            fig, ax = plt.subplots(figsize=(9, 1.8))
-            ax.barh(["Score"], [100], color="#EEEEEE", height=0.4)
-            bar_color = "#E74C3C" if score <= 66 else ("#F39C12" if score <= 69 else "#27AE60")
-            ax.barh(["Score"], [min(score, 100)], color=bar_color, height=0.4)
-            ax.axvline(66, color="#E74C3C", linestyle="--", linewidth=1.2, alpha=0.7, label="Developing (66)")
-            ax.axvline(69, color="#F39C12", linestyle="--", linewidth=1.2, alpha=0.7, label="Proficient (69)")
-            ax.set_xlim(0, 100)
-            ax.set_xlabel("Score (0 - 100)", fontsize=10)
-            ax.set_title(f"Predicted Score: {score:.2f} — {tier_label}", fontsize=11, fontweight="bold")
-            ax.text(min(score, 97) + 0.5, 0, f"{score:.1f}", va="center", fontsize=10,
-                    fontweight="bold", color=bar_color)
-            ax.legend(fontsize=9, loc="lower right")
-            plt.tight_layout()
-            st.pyplot(fig)
-            plt.close()
+            st.success(f"Predicted Category: **{pred_label}** | Predicted Score: **{pred_score:.2f} / 100**")
+            st.dataframe(prob_df, width="stretch", hide_index=True)
+            st.caption("Predictions represent statistical estimates from historical student data, not guaranteed academic outcomes.")
 
-            if tier_label == "Advanced":
-                st.success(f"**{tier_label}**: {tier_desc}")
-            elif tier_label == "Proficient":
-                st.warning(f"**{tier_label}**: {tier_desc}")
-            else:
-                st.error(f"**{tier_label}**: {tier_desc}")
+# -----------------------------------------------------------------------------
+# 3. Model Performance Comparison
+# -----------------------------------------------------------------------------
+elif section == "Model Performance Comparison":
+    st.title("Model Performance Comparison")
+    st.write("Evaluation on held-out test set (`n = 1,322`) and 5-fold Stratified Cross-Validation (`n = 5,285`). Macro averaging gives equal weight to all three classes.")
 
-            st.caption("This is a statistical model estimate for academic counselling purposes only, not an official grade.")
+    comp_path = RESULTS_DIR / "model_comparison.csv"
+    cv_path = RESULTS_DIR / "model_cv_comparison.csv"
+    rep_path = RESULTS_DIR / "classification_reports.txt"
 
-    except FileNotFoundError:
-        st.error("Model not found at models/AcademiQ_Multiple_Linear_Regression.pkl. Run the training notebooks first.")
+    if comp_path.exists():
+        st.subheader("Held-Out Test Metrics")
+        st.dataframe(pd.read_csv(comp_path), width="stretch", hide_index=True)
+    else:
+        st.warning("Run notebooks/AcademiQ_Classification.ipynb to generate model_comparison.csv.")
 
-# =============================================================================
-# PAGE 6: WHAT-IF ANALYSIS
-# =============================================================================
-elif page == "🔄 What-If Analysis":
-    st.title("🔄 What-If Scenario Analysis")
-    st.markdown(
-        "Explore how changing **one student factor** while holding all others constant "
-        "shifts the predicted exam score (ceteris paribus)."
-    )
+    if cv_path.exists():
+        st.subheader("5-Fold Stratified Cross-Validation Metrics")
+        st.dataframe(pd.read_csv(cv_path), width="stretch", hide_index=True)
 
-    try:
-        pipeline = load_model()
+    if rep_path.exists():
+        st.subheader("Per-Class Classification Reports")
+        st.code(rep_path.read_text(encoding="utf-8"), language="text")
 
-        st.subheader("Step 1 — Set Baseline Student Profile")
-        with st.expander("Configure Baseline Student", expanded=True):
-            b1, b2 = st.columns(2)
-            b_hours    = b1.slider("Hours Studied / week",    1, 43, 20, key="b_hours")
-            b_attend   = b2.slider("Attendance (%)",          60, 100, 75, key="b_attend")
-            b_prev     = b1.slider("Previous Score",          50, 100, 75, key="b_prev")
-            b_tutor    = b2.slider("Tutoring Sessions/month", 0, 8, 1,     key="b_tutor")
-            b_sleep    = b1.slider("Sleep Hours/night",       4, 10, 7,    key="b_sleep")
-            b_physical = b2.slider("Physical Activity hrs/week", 0, 6, 3, key="b_physical")
-            b_par_inv  = b1.selectbox("Parental Involvement",    CATEGORICAL_OPTIONS["Parental_Involvement"],   index=1, key="b_par_inv")
-            b_access   = b2.selectbox("Access to Resources",     CATEGORICAL_OPTIONS["Access_to_Resources"],    index=1, key="b_access")
-            b_motiv    = b1.selectbox("Motivation Level",        CATEGORICAL_OPTIONS["Motivation_Level"],        index=1, key="b_motiv")
-            b_internet = b2.selectbox("Internet Access",         CATEGORICAL_OPTIONS["Internet_Access"],         index=1, key="b_internet")
-            b_income   = b1.selectbox("Family Income",           CATEGORICAL_OPTIONS["Family_Income"],           index=1, key="b_income")
-            b_teacher  = b2.selectbox("Teacher Quality",         CATEGORICAL_OPTIONS["Teacher_Quality"],         index=1, key="b_teacher")
-            b_school   = b1.selectbox("School Type",             CATEGORICAL_OPTIONS["School_Type"],             index=0, key="b_school")
-            b_peer     = b2.selectbox("Peer Influence",          CATEGORICAL_OPTIONS["Peer_Influence"],          index=1, key="b_peer")
-            b_extra    = b1.selectbox("Extracurricular",         CATEGORICAL_OPTIONS["Extracurricular_Activities"], index=1, key="b_extra")
-            b_disab    = b2.selectbox("Learning Disabilities",   CATEGORICAL_OPTIONS["Learning_Disabilities"],   index=0, key="b_disab")
-            b_par_edu  = b1.selectbox("Parental Education",      CATEGORICAL_OPTIONS["Parental_Education_Level"],index=0, key="b_par_edu")
-            b_dist     = b2.selectbox("Distance from Home",      CATEGORICAL_OPTIONS["Distance_from_Home"],      index=0, key="b_dist")
-            b_gender   = b1.selectbox("Gender",                  CATEGORICAL_OPTIONS["Gender"],                  index=1, key="b_gender")
+    st.divider()
+    st.subheader("Regression Score Prediction Comparison")
+    reg_comp_path = RESULTS_DIR / "regression_comparison.csv"
+    reg_cv_path = RESULTS_DIR / "regression_cv_comparison.csv"
+    reg_img_path = RESULTS_DIR / "actual_vs_predicted.png"
 
-        baseline = {
-            "Hours_Studied": b_hours, "Attendance": b_attend,
-            "Parental_Involvement": b_par_inv, "Access_to_Resources": b_access,
-            "Extracurricular_Activities": b_extra, "Sleep_Hours": b_sleep,
-            "Previous_Scores": b_prev, "Motivation_Level": b_motiv,
-            "Internet_Access": b_internet, "Tutoring_Sessions": b_tutor,
-            "Family_Income": b_income, "Teacher_Quality": b_teacher,
-            "School_Type": b_school, "Peer_Influence": b_peer,
-            "Physical_Activity": b_physical, "Learning_Disabilities": b_disab,
-            "Parental_Education_Level": b_par_edu, "Distance_from_Home": b_dist,
-            "Gender": b_gender,
-        }
-        base_df = pd.DataFrame([baseline], columns=FEATURE_COLUMNS)
-        base_score = float(pipeline.predict(base_df)[0])
-        base_tier, _, _ = get_tier(base_score)
-        st.metric("Baseline Predicted Score", f"{base_score:.2f} / 100", help=f"Tier: {base_tier}")
+    if reg_comp_path.exists():
+        st.dataframe(pd.read_csv(reg_comp_path), width="stretch", hide_index=True)
+    if reg_cv_path.exists():
+        st.subheader("Regression 5-Fold Cross-Validation Metrics")
+        st.dataframe(pd.read_csv(reg_cv_path), width="stretch", hide_index=True)
+    if reg_img_path.exists():
+        st.image(str(reg_img_path), width="stretch")
 
-        st.divider()
-        st.subheader("Step 2 — Choose a Factor to Change")
+# -----------------------------------------------------------------------------
+# 4. Confusion Matrix
+# -----------------------------------------------------------------------------
+elif section == "Confusion Matrix":
+    st.title("Confusion Matrix (Held-Out Test Set)")
+    st.write("Actual vs. predicted class counts for all three models on the 1,322 test students.")
 
-        NUMERICAL_FEATURES = {
-            "Attendance (%)":             ("Attendance",        60,  100, False),
-            "Hours Studied/week":          ("Hours_Studied",     1,   43,  False),
-            "Previous Score":              ("Previous_Scores",   50,  100, False),
-            "Tutoring Sessions/month":     ("Tutoring_Sessions", 0,   8,   True),
-            "Sleep Hours/night":           ("Sleep_Hours",       4,   10,  False),
-            "Physical Activity hrs/week":  ("Physical_Activity", 0,   6,   False),
-        }
-        CATEGORICAL_FEATURES_MAP = {
-            "Parental Involvement":    "Parental_Involvement",
-            "Access to Resources":     "Access_to_Resources",
-            "Motivation Level":        "Motivation_Level",
-            "Internet Access":         "Internet_Access",
-            "Family Income":           "Family_Income",
-            "Teacher Quality":         "Teacher_Quality",
-            "School Type":             "School_Type",
-            "Peer Influence":          "Peer_Influence",
-            "Extracurricular":         "Extracurricular_Activities",
-            "Learning Disabilities":   "Learning_Disabilities",
-            "Parental Education":      "Parental_Education_Level",
-            "Distance from Home":      "Distance_from_Home",
-            "Gender":                  "Gender",
-        }
+    cm_all = RESULTS_DIR / "confusion_matrices" / "confusion_matrices.png"
+    cm_champ = RESULTS_DIR / "confusion_matrices" / "champion_confusion_matrix.png"
 
-        all_opts = list(NUMERICAL_FEATURES.keys()) + list(CATEGORICAL_FEATURES_MAP.keys())
-        selected_label = st.selectbox("Select factor to modify", all_opts)
-        scenario = baseline.copy()
+    if cm_all.exists():
+        st.image(str(cm_all), width="stretch")
+    else:
+        st.warning("Confusion matrix plot not found.")
 
-        if selected_label in NUMERICAL_FEATURES:
-            feat_key, mn, mx, is_int = NUMERICAL_FEATURES[selected_label]
-            current_val = baseline[feat_key]
-            step = 1 if is_int else 1
-            new_val = st.slider(
-                f"New value for {selected_label} (current: {current_val})",
-                mn, mx, int(current_val) if is_int else current_val, step=step,
-            )
-            scenario[feat_key] = new_val
+    if cm_champ.exists():
+        st.subheader("Champion Model Confusion Matrix")
+        st.image(str(cm_champ), width="stretch")
+
+# -----------------------------------------------------------------------------
+# 5. PCA Analysis
+# -----------------------------------------------------------------------------
+elif section == "PCA Analysis":
+    st.title("PCA Dimensionality Reduction Analysis")
+    st.write("PCA is fitted strictly on the standardized 40-column training matrix using a 95% cumulative explained variance threshold.")
+
+    pca_comp_path = RESULTS_DIR / "pca_results" / "pca_comparison.csv"
+    pca_var_path = RESULTS_DIR / "pca_results" / "pca_explained_variance.csv"
+    pca_var_img = RESULTS_DIR / "pca_results" / "pca_explained_variance.png"
+    pca_comp_img = RESULTS_DIR / "pca_results" / "pca_comparison.png"
+
+    if pca_comp_path.exists():
+        st.subheader("Classification Before vs. After PCA")
+        st.dataframe(pd.read_csv(pca_comp_path), width="stretch", hide_index=True)
+
+    if pca_comp_img.exists():
+        st.image(str(pca_comp_img), width="stretch")
+
+    if pca_var_img.exists():
+        st.subheader("Cumulative Explained Variance")
+        st.image(str(pca_var_img), width="stretch")
+
+    if pca_var_path.exists():
+        st.subheader("Explained Variance per Principal Component")
+        st.dataframe(pd.read_csv(pca_var_path), width="stretch", hide_index=True)
+
+# -----------------------------------------------------------------------------
+# 6. Feature Ablation Results
+# -----------------------------------------------------------------------------
+elif section == "Feature Ablation Results":
+    st.title("Feature Ablation Results")
+    st.write("Measures how removing single features or feature groups affects Logistic Regression Accuracy and Macro F1-Score compared to the 19-feature baseline.")
+
+    ab_path = RESULTS_DIR / "feature_ablation.csv"
+    ab_img = RESULTS_DIR / "feature_ablation.png"
+
+    if ab_path.exists():
+        st.dataframe(pd.read_csv(ab_path), width="stretch", hide_index=True)
+    else:
+        st.warning("Feature ablation results not found.")
+
+    if ab_img.exists():
+        st.image(str(ab_img), width="stretch")
+
+# -----------------------------------------------------------------------------
+# 7. Test Report & Test Cases
+# -----------------------------------------------------------------------------
+elif section == "Test Report & Test Cases":
+    st.title("Project Test Report & Test Cases")
+    st.write("Displays actual executed test results for 50 multi-scenario model test cases and 11 system/pipeline checks.")
+
+    reports_dir = PROJECT_ROOT / "reports"
+    model_rep_path = reports_dir / "model_test_report.csv"
+    model_cases_path = reports_dir / "model_test_cases.csv"
+    sys_rep_path = reports_dir / "project_test_report.csv"
+
+    tab1, tab2, tab3 = st.tabs([
+        "50-Case Model Test Report",
+        "Test Cases & Inputs (50 Cases)",
+        "System & Pipeline Test Report (11 Cases)",
+    ])
+
+    with tab1:
+        if model_rep_path.exists():
+            rep_df = pd.read_csv(model_rep_path)
+            total_n = len(rep_df)
+            passed_n = int((rep_df["Category_Match"] == "PASS").sum())
+            failed_n = total_n - passed_n
+
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Total Test Cases", total_n)
+            m2.metric("Passed", passed_n)
+            m3.metric("Failed", failed_n)
+
+            scenarios = ["All"] + sorted(rep_df["Scenario"].unique().tolist())
+            selected_scen = st.selectbox("Filter by Scenario", scenarios)
+            view_df = rep_df if selected_scen == "All" else rep_df[rep_df["Scenario"] == selected_scen]
+            st.dataframe(view_df, width="stretch", hide_index=True)
         else:
-            feat_key = CATEGORICAL_FEATURES_MAP[selected_label]
-            options  = CATEGORICAL_OPTIONS[feat_key]
-            current_val = baseline[feat_key]
-            curr_idx = options.index(current_val) if current_val in options else 0
-            new_val = st.selectbox(
-                f"New value for {selected_label} (current: {current_val})", options, index=curr_idx
-            )
-            scenario[feat_key] = new_val
+            st.warning("Run `python tests/generate_model_test_report.py` to generate model_test_report.csv.")
 
-        scen_df    = pd.DataFrame([scenario], columns=FEATURE_COLUMNS)
-        scen_score = float(pipeline.predict(scen_df)[0])
-        scen_tier, _, _ = get_tier(scen_score)
-        delta = scen_score - base_score
-        sign  = "+" if delta >= 0 else ""
+    with tab2:
+        if model_cases_path.exists():
+            cases_df = pd.read_csv(model_cases_path)
+            st.dataframe(cases_df, width="stretch", hide_index=True)
+        else:
+            st.warning("Run `python tests/generate_model_test_report.py` to generate model_test_cases.csv.")
 
-        st.divider()
-        st.subheader("Scenario Result")
-        res1, res2, res3 = st.columns(3)
-        res1.metric("Baseline Score", f"{base_score:.2f}", help=base_tier)
-        res2.metric("Scenario Score", f"{scen_score:.2f}", delta=f"{sign}{delta:.2f} pts")
-        tier_change_label = f"{base_tier} → {scen_tier}" if base_tier != scen_tier else f"Unchanged ({base_tier})"
-        res3.metric("Tier", tier_change_label)
-
-        # Comparison bar chart
-        fig, ax = plt.subplots(figsize=(7, 3))
-        vals = [base_score, scen_score]
-        bar_colors = []
-        for s in vals:
-            bar_colors.append("#E74C3C" if s <= 66 else ("#F39C12" if s <= 69 else "#27AE60"))
-        bars = ax.bar(["Baseline", "Scenario"], vals, color=bar_colors, edgecolor="white", linewidth=0.8, width=0.4)
-        ax.axhline(66, color="#E74C3C", linestyle="--", linewidth=1, alpha=0.5, label="Developing threshold (66)")
-        ax.axhline(69, color="#F39C12", linestyle="--", linewidth=1, alpha=0.5, label="Proficient threshold (69)")
-        y_min = max(0,   min(vals) - 5)
-        y_max = min(100, max(vals) + 5)
-        ax.set_ylim(y_min, y_max)
-        ax.set_ylabel("Predicted Exam Score", fontsize=11)
-        ax.set_title(f"What-If Impact: {selected_label} changed to {new_val}", fontsize=12, fontweight="bold")
-        for bar, val in zip(bars, vals):
-            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.1,
-                    f"{val:.2f}", ha="center", va="bottom", fontsize=11, fontweight="bold")
-        ax.legend(fontsize=9)
-        plt.tight_layout()
-        st.pyplot(fig)
-        plt.close()
-
-        st.warning(
-            "**Non-Causal Disclaimer**: The predicted shift reflects a statistical association in observational data. "
-            "It does NOT guarantee that changing this factor in real life will produce an identical improvement. "
-            "Unmeasured confounders (personal motivation, school environment) also influence real-world performance."
-        )
-
-    except FileNotFoundError:
-        st.error("Model not found. Run the training notebooks first.")
+    with tab3:
+        if sys_rep_path.exists():
+            sys_df = pd.read_csv(sys_rep_path)
+            s_total = len(sys_df)
+            s_pass = int((sys_df["Pass/Fail Status"] == "PASS").sum())
+            st.metric("System Test Suite Pass Rate", f"{s_pass} / {s_total}")
+            st.dataframe(sys_df, width="stretch", hide_index=True)
+        else:
+            st.warning("Run `python tests/test_academiq.py` to generate project_test_report.csv.")

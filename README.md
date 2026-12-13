@@ -1,245 +1,165 @@
-# AcademiQ: Student Academic Performance Prediction and Analysis
+# AcademiQ: Student Performance Prediction (Classification & Regression)
 
-AcademiQ is a focused, academically grounded Machine Learning project designed to **predict students' final examination scores** and **analyse the student-related factors associated with academic performance**.
-
-The project prioritizes clarity, scientific explainability, and rigorous evaluation over arbitrary algorithmic complexity. Rather than maintaining multiple disconnected ML branches, AcademiQ centers on **interpretable regression modeling**, **statistical factor analysis**, and **interactive scenario exploration**.
+AcademiQ is a clean, interpretable Machine Learning project that predicts both a student's **performance tier** (**Developing**, **Proficient**, or **Advanced** via Classification) and their **continuous examination score** (`0–100` via Regression) from behavioral, lifestyle, and contextual attributes.
 
 ---
 
-## Central Research Objectives
+## 1. Project Objective
 
-1. **Continuous Score Prediction:** Model final examination marks (`Exam_Score` on a 0–100 scale) as a function of 19 behavioral, lifestyle, and demographic attributes using regression algorithms.
-2. **Student Factor Analysis:** Empirically rank and interpret which student-related factors share the strongest statistical associations with exam outcomes using univariate hypothesis testing (`SelectKBest` with $F$-regression) and multivariate regression coefficients.
-3. **Threshold-Based Performance Categorization:** Derive transparent educational performance categories (`Developing`, `Proficient`, `Advanced`) directly from predicted continuous scores without introducing a separate, potentially contradictory classification model.
-4. **Counterfactual What-If Analysis:** Allow educators, counselors, and students to explore how hypothetical adjustments in key habits (e.g., Attendance or Study Hours) shift predicted grades under *ceteris paribus* conditions, supported by domain-grounded input validation and non-causal disclaimers.
+- **Classification:** Classify students into three performance categories (`Developing`, `Proficient`, `Advanced`) using **19 predictor features** without including `Exam_Score` in inputs.
+- **Regression:** Predict continuous `Exam_Score` (`0–100`) on the exact same `80:20` split using **Simple Linear Regression** and **Multiple Linear Regression**.
 
 ---
 
-## Dataset Overview
+## 2. Dataset Description
 
-The investigation analyzes the **Student Performance Factors** benchmark dataset obtained from **Kaggle**:
-- **Total Observations:** 6,607 student records ($5,285$ training, $1,322$ holdout test)
-- **Total Columns:** 20 (19 predictor features + 1 target variable)
-- **Target Variable:** `Exam_Score` (continuous grade on a 0–100 scale; training mean: $67.21$, median: $67.0$)
-- **Predictor Features:** 
-  - *Academic Habits:* `Hours_Studied`, `Attendance`, `Tutoring_Sessions`, `Previous_Scores`
-  - *Lifestyle & Health:* `Sleep_Hours`, `Physical_Activity`, `Extracurricular_Activities`
-  - *Contextual & Demographic:* `Parental_Involvement`, `Access_to_Resources`, `Motivation_Level`, `Family_Income`, `Teacher_Quality`, `School_Type`, `Peer_Influence`, `Learning_Disabilities`, `Parental_Education_Level`, `Distance_from_Home`, `Gender`, `Internet_Access`
-- **Data Quality Handling:** Missing categorical values in three features (`Teacher_Quality`, `Parental_Education_Level`, `Distance_from_Home`) are explicitly imputed with the most frequent training category, and one recorded target outlier (`Exam_Score = 101`) is adjusted to 100 before dataset partitioning.
+- **Source:** `data/raw/Student Performance Factors.csv`
+- **Size:** 6,607 student records × 20 columns (`5,285` training / `1,322` held-out test)
+- **Predictor Features (19):**
+  - *Academic Habits (4):* `Hours_Studied`, `Attendance`, `Previous_Scores`, `Tutoring_Sessions`
+  - *Lifestyle & Health (3):* `Sleep_Hours`, `Physical_Activity`, `Extracurricular_Activities`
+  - *Contextual & Demographic (12):* `Parental_Involvement`, `Access_to_Resources`, `Motivation_Level`, `Internet_Access`, `Family_Income`, `Teacher_Quality`, `School_Type`, `Peer_Influence`, `Learning_Disabilities`, `Parental_Education_Level`, `Distance_from_Home`, `Gender`
+- **Data Quality:** `0` duplicate rows; `235` missing categorical cells (`Teacher_Quality`: 78, `Parental_Education_Level`: 90, `Distance_from_Home`: 67); `1` recorded score outlier (`Exam_Score = 101`) capped to `100`.
 
 ---
 
-## Quick Start & Setup
+## 3. Target Categories & Thresholds
 
-The project runs in a clean, self-contained Python virtual environment. It has been successfully tested on **Python 3.12 / 3.13** (Windows 64-bit).
+Target labels (`Performance_Category`) are derived **after** the 80:20 train-test split using tertiles computed **strictly on training `Exam_Score` values** (`n = 5,285`):
 
-### 1. Environment Setup (Windows PowerShell)
+| Category | Score Rule | Train Count (`n = 5,285`) | Test Count (`n = 1,322`) |
+|---|---|---:|---:|
+| **Developing** | `Exam_Score <= 66.0` | 2,315 (43.80%) | 567 (42.89%) |
+| **Proficient** | `66.0 < Exam_Score <= 69.0` | 1,693 (32.03%) | 407 (30.79%) |
+| **Advanced** | `Exam_Score > 69.0` | 1,277 (24.16%) | 348 (26.32%) |
 
+> **Note:** These cutoffs are empirical training-score tertiles (for balanced 3-class evaluation), not externally validated institutional grading rules. `Exam_Score` is strictly excluded from all model inputs.
+
+---
+
+## 4. Preprocessing Steps
+
+All preprocessing is encapsulated in a scikit-learn `ColumnTransformer` fitted **on training data only**:
+1. **Duplicate & Bound Check:** Remove duplicates (`0` found) and enforce `Exam_Score <= 100`.
+2. **80:20 Split:** `train_test_split(..., test_size=0.20, random_state=42)` before threshold calculation or scaling.
+3. **Numerical Features (6):** Median imputation (`SimpleImputer(strategy="median")`) + `StandardScaler()`.
+4. **Categorical Features (13):** Mode imputation (`SimpleImputer(strategy="most_frequent")`) + `OneHotEncoder(handle_unknown="ignore")`, producing 40 encoded features.
+
+---
+
+## 5. Classification Algorithms & Evaluation
+
+Three syllabus classifiers are trained on the same split and evaluated using **Accuracy**, **Macro Precision**, **Macro Recall**, **Macro F1-Score** (macro averaging weights all three classes equally), **5-Fold Stratified Cross-Validation**, and **3×3 Confusion Matrices**:
+
+| Model | Test Accuracy | Macro Precision | Macro Recall | Macro F1-Score | 5-Fold CV Accuracy | 5-Fold CV Macro F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| **Logistic Regression (Champion)** | **0.9690** | **0.9687** | **0.9674** | **0.9680** | **0.9640 ± 0.0044** | **0.9621 ± 0.0042** |
+| Random Forest | 0.8200 | 0.8261 | 0.8057 | 0.8134 | 0.8079 ± 0.0110 | 0.7962 ± 0.0108 |
+| Decision Tree | 0.7088 | 0.6985 | 0.6976 | 0.6980 | 0.6874 ± 0.0189 | 0.6737 ± 0.0189 |
+
+**Why Logistic Regression Wins:** The relationship between student predictors and underlying exam performance in this dataset is predominantly linear and additive, so linear decision boundaries separate the three tiers cleanly, whereas axis-aligned tree splits lose precision near the narrow `Proficient` (`66–69`) boundaries.
+
+### Continuous Score Prediction (Regression)
+
+| Model | Test MAE | Test MSE | Test RMSE | Test R² | 5-Fold CV RMSE | 5-Fold CV R² |
+|---|---:|---:|---:|---:|---:|---:|
+| Simple Linear Regression (`Hours_Studied` only) | 2.4476 | 10.8560 | 3.2948 | 0.2320 | 3.5241 | 0.1913 |
+| **Multiple Linear Regression (All 19 features)** | **0.4523** | **3.2560** | **1.8044** | **0.7697** | **2.0874** | **0.7159** |
+
+---
+
+## 6. PCA (Principal Component Analysis)
+
+- Fitted `StandardScaler` + `PCA` strictly on the 40-column preprocessed training matrix.
+- **25 principal components** are required to retain **95.0% cumulative explained variance** (`95.44%`).
+- **Before vs. After PCA (Test Macro F1):**
+  - Logistic Regression: `0.9680` → `0.7790`
+  - Random Forest: `0.8134` → `0.7079`
+  - Decision Tree: `0.6980` → `0.6293`
+- **Conclusion:** PCA compresses feature space but is unsupervised (maximizing feature variance rather than class separation), so original-feature models remain superior.
+
+---
+
+## 7. Feature Ablation Analysis
+
+Starting from the 19-feature Logistic Regression baseline (`Accuracy = 0.9690`, `Macro F1 = 0.9680`):
+- Removing `Attendance` drops Accuracy by **`-41.68%`** (`0.5522`).
+- Removing `Hours_Studied` drops Accuracy by **`-28.06%`** (`0.6884`).
+- Removing the `Academic Habits` group (4 features) drops Accuracy by **`-50.91%`** (`0.4599`).
+- Removing `Sleep_Hours`, `School_Type`, and `Gender` together leaves Accuracy unchanged (`0.9690`).
+
+---
+
+## 8. Project Structure
+
+```
+AcademiQ/
+├── data/
+│   ├── raw/                        # Original dataset (Student Performance Factors.csv)
+│   └── processed/                  # train_cleaned.csv, test_cleaned.csv, train/test_preprocessed.csv
+├── notebooks/
+│   └── AcademiQ_Classification.ipynb
+├── models/
+│   └── saved_models/               # preprocessor.pkl, logistic_regression.pkl, decision_tree.pkl, random_forest.pkl, pca_logistic_regression.pkl
+├── results/
+│   ├── model_comparison.csv
+│   ├── model_cv_comparison.csv
+│   ├── classification_reports.txt
+│   ├── thresholds.csv
+│   ├── feature_correlation_heatmap.png
+│   ├── feature_ablation.csv
+│   ├── confusion_matrices/
+│   └── pca_results/
+├── docs/
+│   ├── PROJECT_DOCUMENTATION.md    # Complete technical project documentation
+│   └── VIVA_PREPARATION_GUIDE.md   # Layman glossary & evaluator viva Q&A
+├── reports/
+│   ├── model_test_cases.csv        # 50 multi-scenario test cases (all 19 inputs + required outputs)
+│   ├── model_test_report.csv       # 50-case expected vs. actual model output report
+│   ├── project_test_report.csv     # 11-case system & pipeline test execution report
+│   └── test_cases_used.csv         # 11-case system test specifications
+├── tests/
+│   └── test_academiq.py
+├── app.py
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 9. How to Run the Project
+
+### Setup Environment (Windows PowerShell)
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\activate
+python -m venv venv
+.\venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Launch the Interactive Web Application (Streamlit Dashboard)
+### Run End-to-End Pipeline Notebook
+Execute `notebooks/AcademiQ_Classification.ipynb` top-to-bottom in Jupyter or via:
+```powershell
+python -m jupyter nbconvert --to notebook --execute --inplace notebooks/AcademiQ_Classification.ipynb
+```
 
-AcademiQ includes a comprehensive 6-page interactive web application:
+### Run Project Tests & Generate Test Report
+```powershell
+python tests/test_academiq.py
+```
+This executes all 10 test cases and writes actual results to `reports/project_test_report.csv`.
+
+---
+
+## 10. Launch the Streamlit Application
 
 ```powershell
 streamlit run app.py
 ```
-*(Alternatively: `python -m streamlit run app.py`)*
-
-The web app will automatically open in your default browser at `http://localhost:8501`.
-
-#### Web App Pages:
-- **🏠 Home:** Overview of dataset dimensions, pipeline stages, and performance tier boundaries.
-- **📊 Data & EDA:** Interactive raw data preview, descriptive statistics, target distribution histogram, and correlation heatmap.
-- **🤖 Model Results:** Benchmark comparison table, 5-fold cross-validation results, and selection justification.
-- **🏆 Feature Analysis:** SelectKBest ANOVA $F$-Scores, feature importance bar chart, and key findings.
-- **🎯 Predict Score:** User-friendly form with sliders and dropdowns for all 19 features, generating instant score prediction and color-coded academic tier badge.
-- **🔄 What-If Analysis:** Interactive *ceteris paribus* scenario tool comparing baseline vs. adjusted factors with visual delta shift and non-causal disclaimers.
-
-### 3. Interactive Command-Line Utilities
-
-In addition to the web app, standalone terminal tools are available:
-
-#### A. Interactive Student Score Prediction (`predict.py`)
-```powershell
-python predict.py
-```
-
-#### B. What-If Academic Scenario Analysis (`whatif.py`)
-```powershell
-python whatif.py
-```
-
-### 4. Sequential Notebook Execution
-
-Execute the notebooks sequentially from fresh kernels in the documented order:
-
-1. `notebooks/AcademiQ_01_EDA.ipynb` — Exploratory Data Analysis, Score Distribution Histogram & Correlation Heatmap
-2. `notebooks/AcademiQ_02_Preprocessing.ipynb` — Leakage-Safe Data Preprocessing & 80:20 Disjoint Partitioning
-3. `notebooks/AcademiQ_03_Regression.ipynb` — Score Prediction Modeling, 5-Fold CV Table, Actual vs Predicted Scatter & Residuals
-4. `notebooks/AcademiQ_04_Feature_Analysis.ipynb` — Student Factor Analysis, SelectKBest Top 15 Feature Importance Bar Chart
-5. `notebooks/AcademiQ_05_Final_Integration.ipynb` — Synthesis, Benchmark Plots, Pipeline Inference & What-If Demonstration
-
-> **Note:** Each notebook automatically detects the project root directory regardless of whether it is launched from the project root or from inside `notebooks/`.
-
----
-
-## Pipeline Architecture
-
-```
-[ Raw Kaggle Dataset: 6,607 records ]
-                 │
-                 ▼
- Stage 1: Exploratory Data Analysis (AcademiQ_01_EDA)
-   - Audited distributions, detected missingness, flagged 101-point anomaly.
-   - Identified Attendance (r = 0.58) and Hours_Studied (r = 0.44) as primary correlates.
-   - Score distribution histogram and correlation heatmap.
-                 │
-                 ▼
- Stage 2: Leakage-Safe Preprocessing (AcademiQ_02_Preprocessing)
-   - Enforced 0-100 score bounds; 80:20 disjoint split (5,285 train / 1,322 test).
-   - Median/mode imputation; StandardScaler and OneHotEncoder fitted strictly on training data.
-                 │
-                 ▼
- Stage 3: Regression Modeling & Benchmark (AcademiQ_03_Regression)
-   - Simple Linear Regression (Baseline): R² = 0.2320, MAE = 2.45 pts (Underfitting)
-   - Multiple Linear Regression (CHAMPION): R² = 0.7699, MAE = 0.45 pts, RMSE = 1.80 pts
-   - Polynomial Regression (Degree 2): R² = 0.7684, MAE = 0.47 pts (Capacity Plateau)
-   - 5-Fold Cross-Validation validation & Actual vs. Predicted / Residual error distribution plots.
-                 │
-                 ▼
- Stage 4: Student Factor Analysis (AcademiQ_04_Feature_Analysis)
-   - Univariate SelectKBest with f_regression identifies dominant correlates:
-     1. Attendance (F = 2666.48)
-     2. Hours_Studied (F = 1244.44)
-     3. Previous_Scores (F = 162.90)
-     4. Tutoring_Sessions (F = 131.86)
-   - Top 15 Feature Importance horizontal bar chart with dominant vs secondary predictor tiers.
-   - Examined multivariate MLR standardized coefficients to understand directional weightings.
-                 │
-                 ▼
- Stage 5: Final Synthesis & Decision Support (AcademiQ_05_Final_Integration)
-   - Master model scorecard and comparative visual figures exported.
-   - Live pipeline inference demonstrated on sample student.
-   - Threshold-based tier categorization: Developing (≤ 66), Proficient (66–69), Advanced (> 69).
-   - Counterfactual what-if scenario evaluation with non-causal disclaimers.
-```
-
----
-
-## Benchmark Results (Test Set, $n = 1,322$)
-
-| Regression Model | Features Used | Test $R^2$ | Test MAE | Test RMSE | Selection Status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Simple Linear Regression** | `Hours_Studied` Only | `0.2320` | `2.4476` | `3.2948` | Baseline (Severe Underfitting) |
-| **Multiple Linear Regression** | All 19 Student Factors | **`0.7699`** | **`0.4498`** | **`1.8033`** | **CHAMPION MODEL (Optimal Parity & Interpretability)** |
-| **Polynomial Regression (Degree 2)** | All 19 Factors + Degree-2 Poly | `0.7684` | `0.4660` | `1.8093` | Evaluated (Capacity Plateau / Overfitting Risk) |
-
-> **Prediction Tolerance Accuracy (Champion MLR, $n = 1,322$):** **`98.64%`** of test predictions fall within $\pm 1.0$ mark of actual exam scores, and **`99.47%`** fall within $\pm 2.0$ marks.
-
-### Why Multiple Linear Regression Was Selected
-1. **Superior Generalization:** MLR achieves the highest $R^2$ ($0.7699$) and the lowest test MAE ($0.4498$ points, an $81.6\%$ error reduction over Simple Linear Regression).
-2. **Occam's Razor & Parsimony:** Degree-2 Polynomial Regression introduces over 500 interaction parameters but fails to improve $R^2$ ($0.7684$) while slightly worsening test MAE ($0.4660$). MLR achieves optimal fit without parameter bloat.
-3. **Complete Interpretability:** Linear regression coefficients directly quantify the contribution of each student factor in standardized units, making it fully explainable to educators, parents, and academic evaluators.
-
----
-
-## Threshold-Based Performance Categorization
-
-Rather than training a separate classification model (which risks conflicting predictions near decision boundaries), AcademiQ categorizes students using transparent threshold logic derived from empirical training score tertiles:
-
-| Performance Tier | Score Boundary | Academic Interpretation |
-| :--- | :--- | :--- |
-| **Developing** | $\text{Exam\_Score} \le 66.0$ | Identifies students who may benefit from academic support or targeted interventions. |
-| **Proficient** | $66.0 < \text{Exam\_Score} \le 69.0$ | Students performing at expected baseline academic standards. |
-| **Advanced** | $\text{Exam\_Score} > 69.0$ | Students demonstrating strong academic mastery and high examination readiness. |
-
----
-
-## Project Structure
-
-```
-AcademiQ/
-├── app.py                                      # Interactive Streamlit Web Application (Frontend)
-├── app.md                                      # Companion documentation
-├── notebooks/
-│   ├── AcademiQ_01_EDA.ipynb                   # Stage 1: Exploratory Data Analysis
-│   ├── AcademiQ_01_EDA.md                      # Companion documentation
-│   ├── AcademiQ_02_Preprocessing.ipynb         # Stage 2: Leakage-Safe Preprocessing
-│   ├── AcademiQ_02_Preprocessing.md            # Companion documentation
-│   ├── AcademiQ_03_Regression.ipynb            # Stage 3: Score Prediction Modeling
-│   ├── AcademiQ_03_Regression.md               # Companion documentation
-│   ├── AcademiQ_04_Feature_Analysis.ipynb      # Stage 4: Student Factor Analysis
-│   ├── AcademiQ_04_Feature_Analysis.md         # Companion documentation
-│   ├── AcademiQ_05_Final_Integration.ipynb     # Stage 5: Synthesis & Integration
-│   └── AcademiQ_05_Final_Integration.md        # Companion documentation
-├── data/
-│   ├── raw/
-│   │   ├── Student Performance Factors.csv     # Raw Kaggle Dataset (6,607 rows)
-│   │   └── Student Performance Factors.md      # Companion documentation
-│   └── processed/
-│       ├── AcademiQ_Train_Cleaned.csv          # Cleaned training data (5,285 rows)
-│       ├── AcademiQ_Train_Cleaned.md           # Companion documentation
-│       ├── AcademiQ_Test_Cleaned.csv           # Cleaned holdout test data (1,322 rows)
-│       ├── AcademiQ_Test_Cleaned.md            # Companion documentation
-│       ├── AcademiQ_Train_Preprocessed.csv     # Scaled/encoded training matrix
-│       ├── AcademiQ_Train_Preprocessed.md      # Companion documentation
-│       ├── AcademiQ_Test_Preprocessed.csv      # Scaled/encoded test matrix
-│       └── AcademiQ_Test_Preprocessed.md       # Companion documentation
-├── models/
-│   ├── AcademiQ_Simple_Linear_Regression.pkl   # Baseline univariate regression model
-│   ├── AcademiQ_Simple_Linear_Regression.md    # Companion documentation
-│   ├── AcademiQ_Multiple_Linear_Regression.pkl # Champion MLR pipeline (preprocessor + model)
-│   ├── AcademiQ_Multiple_Linear_Regression.md  # Companion documentation
-│   ├── AcademiQ_Polynomial_Regression.pkl      # Degree-2 polynomial regression model
-│   ├── AcademiQ_Polynomial_Regression.md       # Companion documentation
-│   ├── AcademiQ_Feature_Selector.pkl           # Fitted SelectKBest feature selector
-│   └── AcademiQ_Feature_Selector.md            # Companion documentation
-├── results/
-│   ├── regression/
-│   │   ├── AcademiQ_Regression_Test_Results.csv # Test evaluation metrics (MAE, RMSE, R²)
-│   │   ├── AcademiQ_Regression_Test_Results.md  # Companion documentation
-│   │   ├── AcademiQ_Regression_CV_Results.csv   # 5-fold cross-validation metrics
-│   │   └── AcademiQ_Regression_CV_Results.md    # Companion documentation
-│   ├── feature_analysis/
-│   │   ├── AcademiQ_Feature_Selection_Results.csv # Univariate ANOVA F-scores & p-values
-│   │   ├── AcademiQ_Feature_Selection_Results.md  # Companion documentation
-│   │   ├── AcademiQ_Selected_Features.csv         # Top 10 ranked student features
-│   │   └── AcademiQ_Selected_Features.md          # Companion documentation
-│   └── final/
-│       ├── AcademiQ_Actual_vs_Predicted.png    # Residual diagnostics and actual vs. predicted scatter
-│       ├── AcademiQ_Actual_vs_Predicted.md     # Companion documentation
-│       ├── AcademiQ_Correlation_Heatmap.png    # Pearson correlation matrix across numerical features
-│       ├── AcademiQ_Correlation_Heatmap.md     # Companion documentation
-│       ├── AcademiQ_Feature_Importance.png     # SelectKBest top-15 univariate factor rankings
-│       ├── AcademiQ_Feature_Importance.md      # Companion documentation
-│       ├── AcademiQ_Final_Model_Summary.csv    # Consolidated master model scorecard
-│       ├── AcademiQ_Final_Model_Summary.md     # Companion documentation
-│       ├── AcademiQ_Regression_Comparison.png  # Multi-panel benchmark visualization figure
-│       ├── AcademiQ_Regression_Comparison.md   # Companion documentation
-│       ├── AcademiQ_Score_Distribution.png     # Target variable distribution and performance bounds
-│       └── AcademiQ_Score_Distribution.md      # Companion documentation
-├── docs/
-│   ├── AcademiQ_EDA_Summary.csv                # EDA summary profiling metrics
-│   └── AcademiQ_EDA_Summary.md                 # Companion documentation
-├── predict.py                                  # CLI Student Score Prediction Utility
-├── predict.md                                  # Companion documentation
-├── whatif.py                                   # CLI What-If Academic Scenario Analysis Utility
-├── whatif.md                                   # Companion documentation
-├── requirements.txt                            # Pinned Python package dependencies
-├── requirements.md                             # Companion documentation
-├── README.md                                   # Project documentation
-└── .gitignore                                  # Git exclusion configuration
-```
-
----
-
-## Methodological Limitations & Ethical Considerations
-
-1. **Prediction is Not Causation:** Statistical associations (such as high $F$-scores for attendance and study hours) quantify predictive correlation within observational historical data. They do **not** prove that manipulating a single variable in isolation will automatically produce an identical grade gain in a real-world classroom.
-2. **Confounding Factors:** Unmeasured variables (e.g., student intrinsic motivation, family stability, individual learning pace, teacher effectiveness) can influence both student habits and exam scores simultaneously.
-3. **Exploratory Guidance Only:** Predictions and what-if scenario outputs are intended as analytical counseling guidance to help students and mentors identify areas of academic focus, never as deterministic or punitive assessments.
+The dashboard opens at `http://localhost:8501` with 7 sections:
+1. Home / Project Overview
+2. Student Performance Prediction (Category + Regression Score)
+3. Model Performance Comparison (Classification & Regression)
+4. Confusion Matrix
+5. PCA Analysis
+6. Feature Ablation Results
+7. Test Report & Test Cases

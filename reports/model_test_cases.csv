@@ -1,0 +1,51 @@
+Test_Case_ID,Scenario,Source,Hours_Studied,Attendance,Parental_Involvement,Access_to_Resources,Extracurricular_Activities,Sleep_Hours,Previous_Scores,Motivation_Level,Internet_Access,Tutoring_Sessions,Family_Income,Teacher_Quality,School_Type,Peer_Influence,Physical_Activity,Learning_Disabilities,Parental_Education_Level,Distance_from_Home,Gender,Required_Output_Category,Required_Output_Score
+MTC-01,Held-Out Developing,Held-out Test Row #0,20,71.0,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Developing,65.0
+MTC-02,Held-Out Developing,Held-out Test Row #119,14,62.0,High,Medium,No,4,100,Low,Yes,1,Low,Medium,Public,Neutral,3,No,High School,Near,Male,Developing,62.0
+MTC-03,Held-Out Developing,Held-out Test Row #240,26,65.0,Low,Medium,No,7,53,Low,Yes,3,High,Medium,Public,Positive,2,No,High School,Near,Female,Developing,64.0
+MTC-04,Held-Out Developing,Held-out Test Row #352,21,69.0,Medium,Medium,Yes,5,62,High,Yes,2,Low,Medium,Public,Positive,3,No,High School,Near,Male,Developing,65.0
+MTC-05,Held-Out Developing,Held-out Test Row #464,15,75.0,Medium,High,Yes,4,65,High,Yes,1,Low,Low,Private,Positive,4,No,Postgraduate,Moderate,Female,Developing,66.0
+MTC-06,Held-Out Developing,Held-out Test Row #566,15,73.0,Low,High,Yes,8,93,Medium,Yes,1,Low,High,Public,Positive,4,No,College,Far,Male,Developing,65.0
+MTC-07,Held-Out Developing,Held-out Test Row #690,16,82.0,Medium,Low,Yes,8,75,Medium,Yes,2,Medium,Medium,Public,Positive,2,No,College,Near,Female,Developing,66.0
+MTC-08,Held-Out Developing,Held-out Test Row #820,23,68.0,High,Medium,No,6,60,Medium,Yes,1,Low,Medium,Public,Neutral,3,No,High School,Near,Female,Developing,64.0
+MTC-09,Held-Out Developing,Held-out Test Row #952,20,75.0,Low,Medium,No,7,76,Medium,Yes,3,High,High,Private,Negative,3,No,College,Near,Female,Developing,66.0
+MTC-10,Held-Out Developing,Held-out Test Row #1084,13,87.0,Low,Medium,No,10,54,Low,Yes,2,Low,Medium,Public,Positive,2,No,,Moderate,Female,Developing,63.0
+MTC-11,Held-Out Developing,Held-out Test Row #1191,22,68.0,High,Medium,Yes,9,53,High,Yes,1,Medium,Medium,Public,Neutral,2,No,High School,Moderate,Female,Developing,65.0
+MTC-12,Held-Out Developing,Held-out Test Row #1320,21,76.0,Low,Medium,No,6,50,Low,Yes,2,Low,Medium,Public,Negative,4,No,Postgraduate,Moderate,Female,Developing,63.0
+MTC-13,Held-Out Proficient,Held-out Test Row #19,11,82.0,High,High,No,7,97,Low,Yes,2,High,Medium,Public,Positive,3,No,College,Near,Male,Proficient,69.0
+MTC-14,Held-Out Proficient,Held-out Test Row #144,14,90.0,Medium,High,Yes,7,60,Medium,Yes,2,Medium,Medium,Public,Neutral,4,No,Postgraduate,Near,Male,Proficient,69.0
+MTC-15,Held-Out Proficient,Held-out Test Row #248,15,83.0,Medium,High,No,4,98,Low,Yes,3,Low,High,Public,Positive,3,No,High School,Moderate,Female,Proficient,68.0
+MTC-16,Held-Out Proficient,Held-out Test Row #361,12,96.0,Low,Medium,Yes,7,71,High,Yes,2,Medium,Medium,Private,Positive,2,No,College,Near,Male,Proficient,68.0
+MTC-17,Held-Out Proficient,Held-out Test Row #499,23,79.0,Medium,High,Yes,6,97,Medium,Yes,1,High,Low,Public,Neutral,4,No,High School,Moderate,Male,Proficient,69.0
+MTC-18,Held-Out Proficient,Held-out Test Row #641,15,91.0,High,Medium,No,6,80,Medium,Yes,0,Low,Medium,Private,Positive,3,No,Postgraduate,Near,Male,Proficient,69.0
+MTC-19,Held-Out Proficient,Held-out Test Row #746,23,75.0,High,High,Yes,6,93,Medium,No,2,Medium,Low,Public,Neutral,3,No,Postgraduate,Moderate,Female,Proficient,69.0
+MTC-20,Held-Out Proficient,Held-out Test Row #855,25,74.0,Low,High,Yes,8,94,High,Yes,0,Low,Medium,Public,Positive,4,No,High School,Moderate,Female,Proficient,68.0
+MTC-21,Held-Out Proficient,Held-out Test Row #960,14,89.0,Medium,Medium,Yes,8,59,High,Yes,1,Low,Medium,Private,Neutral,3,No,College,Near,Male,Proficient,67.0
+MTC-22,Held-Out Proficient,Held-out Test Row #1068,20,80.0,Low,High,No,8,81,Medium,Yes,3,Medium,Medium,Private,Negative,4,No,Postgraduate,Near,Male,Proficient,69.0
+MTC-23,Held-Out Proficient,Held-out Test Row #1207,17,93.0,High,Low,No,6,95,Medium,Yes,1,Low,Medium,Public,Neutral,4,No,High School,Near,Male,Proficient,69.0
+MTC-24,Held-Out Proficient,Held-out Test Row #1317,20,78.0,High,Medium,Yes,10,85,Medium,Yes,1,High,High,Private,Negative,3,No,High School,Near,Male,Proficient,69.0
+MTC-25,Held-Out Advanced,Held-out Test Row #2,21,91.0,High,Medium,Yes,6,53,High,Yes,1,Medium,Medium,Public,Positive,3,No,Postgraduate,Near,Female,Advanced,71.0
+MTC-26,Held-Out Advanced,Held-out Test Row #96,24,89.0,High,Medium,No,8,69,Low,No,3,High,Medium,Public,Neutral,2,No,College,Near,Male,Advanced,70.0
+MTC-27,Held-Out Advanced,Held-out Test Row #234,34,92.0,High,Medium,No,7,68,Low,Yes,0,Medium,High,Public,Positive,5,No,College,Near,Female,Advanced,75.0
+MTC-28,Held-Out Advanced,Held-out Test Row #368,23,87.0,High,High,Yes,10,87,Medium,Yes,1,Medium,Medium,Private,Positive,3,No,College,Near,Male,Advanced,73.0
+MTC-29,Held-Out Advanced,Held-out Test Row #483,26,96.0,High,High,Yes,10,64,Low,Yes,2,Medium,Medium,Private,Neutral,3,Yes,High School,Near,Female,Advanced,72.0
+MTC-30,Held-Out Advanced,Held-out Test Row #600,32,94.0,Medium,High,Yes,9,55,High,Yes,4,Medium,Medium,Private,Positive,2,Yes,High School,Near,Male,Advanced,75.0
+MTC-31,Held-Out Advanced,Held-out Test Row #715,23,94.0,Medium,High,No,8,76,Low,Yes,3,Medium,Medium,Public,Positive,3,No,High School,Moderate,Male,Advanced,72.0
+MTC-32,Held-Out Advanced,Held-out Test Row #846,22,98.0,Medium,Medium,No,7,58,Medium,Yes,0,Medium,,Private,Neutral,3,No,,Near,Male,Advanced,70.0
+MTC-33,Held-Out Advanced,Held-out Test Row #970,21,83.0,Medium,High,Yes,6,61,High,Yes,2,Low,High,Public,Positive,3,No,Postgraduate,Near,Male,Advanced,71.0
+MTC-34,Held-Out Advanced,Held-out Test Row #1077,27,78.0,High,High,No,8,85,Medium,Yes,0,High,Medium,Public,Positive,3,No,College,Near,Male,Advanced,72.0
+MTC-35,Held-Out Advanced,Held-out Test Row #1199,21,96.0,Medium,Medium,Yes,7,59,Low,Yes,2,High,Medium,Public,Negative,2,No,College,Near,Male,Advanced,70.0
+MTC-36,Held-Out Advanced,Held-out Test Row #1321,23,87.0,High,Medium,No,5,96,Medium,Yes,2,Medium,Medium,Public,Positive,3,No,College,Moderate,Female,Advanced,72.0
+MTC-37,Raw Missing Value Imputed,Held-out Test Row #17,25,97.0,Low,High,Yes,5,85,Medium,Yes,2,High,Medium,Public,Positive,2,No,,Near,Male,Advanced,74.0
+MTC-38,Raw Missing Value Imputed,Held-out Test Row #18,21,79.0,Medium,Low,No,5,86,Low,Yes,1,High,,Private,Positive,2,No,High School,Moderate,Female,Developing,66.0
+MTC-39,Raw Missing Value Imputed,Held-out Test Row #23,14,78.0,Medium,Medium,No,4,62,Medium,Yes,1,Low,Medium,Public,Neutral,4,No,College,,Male,Developing,63.0
+MTC-40,Extreme High-Score Student,Held-out Test Row #28,19,70.0,Medium,Low,No,7,54,High,Yes,0,Medium,Medium,Public,Positive,2,Yes,High School,Moderate,Male,Advanced,89.0
+MTC-41,Extreme High-Score Student,Held-out Test Row #480,18,86.0,High,Medium,No,8,60,Medium,Yes,2,Low,High,Private,Neutral,1,No,College,Near,Male,Advanced,88.0
+MTC-42,Extreme High-Score Student,Held-out Test Row #704,28,90.0,Low,Medium,Yes,9,91,Medium,Yes,0,Medium,Medium,Public,Positive,2,No,College,Moderate,Female,Advanced,98.0
+MTC-43,Boundary Minimum Inputs,Synthetic Boundary,1,60.0,Medium,Low,No,4,50,High,Yes,0,Medium,Medium,Public,Negative,0,No,High School,Near,Male,Developing,"Valid in [0, 100]"
+MTC-44,Boundary Maximum Inputs,Synthetic Boundary,44,100.0,Medium,Low,No,10,100,High,Yes,8,Medium,Medium,Public,Negative,6,No,High School,Near,Male,Advanced,"Valid in [0, 100]"
+MTC-45,Invalid Out-of-Range (Attendance > 100),Validation Check,20,150.0,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Validation Error,Validation Error
+MTC-46,Invalid Negative Input (Hours_Studied < 1),Validation Check,-5,71.0,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Validation Error,Validation Error
+MTC-47,Invalid Out-of-Range (Sleep_Hours > 10),Validation Check,20,71.0,Medium,Low,No,18,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Validation Error,Validation Error
+MTC-48,Invalid Categorical Option (Gender='Other'),Validation Check,20,71.0,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Other,Validation Error,Validation Error
+MTC-49,Missing Required Value (Attendance=None),Validation Check,20,,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Validation Error,Validation Error
+MTC-50,Missing Feature Key (Hours_Studied omitted),Validation Check,<MISSING>,71.0,Medium,Low,No,7,87,High,Yes,1,Medium,Medium,Public,Negative,5,No,High School,Near,Male,Validation Error,Validation Error

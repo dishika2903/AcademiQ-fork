@@ -1,0 +1,4 @@
+Category,Lower_Bound,Upper_Bound,Rule
+Developing,-inf,66.0,Exam_Score <= 66.0
+Proficient,66.0,69.0,66.0 < Exam_Score <= 69.0
+Advanced,69.0,inf,Exam_Score > 69.0

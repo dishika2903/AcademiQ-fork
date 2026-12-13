@@ -1,0 +1,51 @@
+Test_Case_ID,Scenario,Input_Summary,Expected_Output,Model_Output,Category_Match,Abs_Score_Error
+MTC-01,Held-Out Developing,"Hours=20, Att=71%, Prev=87, Tut=1, Res=Low, ParInv=Medium",Developing (65.0),"Developing (64.53, conf=1.00)",PASS,0.47
+MTC-02,Held-Out Developing,"Hours=14, Att=62%, Prev=100, Tut=1, Res=Medium, ParInv=High",Developing (62.0),"Developing (62.46, conf=1.00)",PASS,0.46
+MTC-03,Held-Out Developing,"Hours=26, Att=65%, Prev=53, Tut=3, Res=Medium, ParInv=Low",Developing (64.0),"Developing (64.67, conf=1.00)",PASS,0.67
+MTC-04,Held-Out Developing,"Hours=21, Att=69%, Prev=62, Tut=2, Res=Medium, ParInv=Medium",Developing (65.0),"Developing (65.58, conf=0.95)",PASS,0.58
+MTC-05,Held-Out Developing,"Hours=15, Att=75%, Prev=65, Tut=1, Res=High, ParInv=Medium",Developing (66.0),"Developing (65.88, conf=0.92)",PASS,0.12
+MTC-06,Held-Out Developing,"Hours=15, Att=73%, Prev=93, Tut=1, Res=High, ParInv=Low",Developing (65.0),"Developing (65.49, conf=0.98)",PASS,0.49
+MTC-07,Held-Out Developing,"Hours=16, Att=82%, Prev=75, Tut=2, Res=Low, ParInv=Medium",Developing (66.0),"Developing (66.44, conf=0.68)",PASS,0.44
+MTC-08,Held-Out Developing,"Hours=23, Att=68%, Prev=60, Tut=1, Res=Medium, ParInv=High",Developing (64.0),"Developing (64.82, conf=0.99)",PASS,0.82
+MTC-09,Held-Out Developing,"Hours=20, Att=75%, Prev=76, Tut=3, Res=Medium, ParInv=Low",Developing (66.0),"Developing (66.66, conf=0.61)",PASS,0.66
+MTC-10,Held-Out Developing,"Hours=13, Att=87%, Prev=54, Tut=2, Res=Medium, ParInv=Low",Developing (63.0),"Developing (63.10, conf=1.00)",PASS,0.1
+MTC-11,Held-Out Developing,"Hours=22, Att=68%, Prev=53, Tut=1, Res=Medium, ParInv=High",Developing (65.0),"Developing (65.03, conf=0.99)",PASS,0.03
+MTC-12,Held-Out Developing,"Hours=21, Att=76%, Prev=50, Tut=2, Res=Medium, ParInv=Low",Developing (63.0),"Developing (63.42, conf=1.00)",PASS,0.42
+MTC-13,Held-Out Proficient,"Hours=11, Att=82%, Prev=97, Tut=2, Res=High, ParInv=High",Proficient (69.0),"Proficient (68.96, conf=0.85)",PASS,0.04
+MTC-14,Held-Out Proficient,"Hours=14, Att=90%, Prev=60, Tut=2, Res=High, ParInv=Medium",Proficient (69.0),"Proficient (69.21, conf=0.70)",PASS,0.21
+MTC-15,Held-Out Proficient,"Hours=15, Att=83%, Prev=98, Tut=3, Res=High, ParInv=Medium",Proficient (68.0),"Proficient (68.34, conf=0.93)",PASS,0.34
+MTC-16,Held-Out Proficient,"Hours=12, Att=96%, Prev=71, Tut=2, Res=Medium, ParInv=Low",Proficient (68.0),"Proficient (68.51, conf=0.89)",PASS,0.51
+MTC-17,Held-Out Proficient,"Hours=23, Att=79%, Prev=97, Tut=1, Res=High, ParInv=Medium",Proficient (69.0),"Proficient (69.65, conf=0.63)",PASS,0.65
+MTC-18,Held-Out Proficient,"Hours=15, Att=91%, Prev=80, Tut=0, Res=Medium, ParInv=High",Proficient (69.0),"Proficient (68.94, conf=0.84)",PASS,0.06
+MTC-19,Held-Out Proficient,"Hours=23, Att=75%, Prev=93, Tut=2, Res=High, ParInv=High",Proficient (69.0),"Proficient (69.44, conf=0.74)",PASS,0.44
+MTC-20,Held-Out Proficient,"Hours=25, Att=74%, Prev=94, Tut=0, Res=High, ParInv=Low",Proficient (68.0),"Proficient (68.04, conf=0.92)",PASS,0.04
+MTC-21,Held-Out Proficient,"Hours=14, Att=89%, Prev=59, Tut=1, Res=Medium, ParInv=Medium",Proficient (67.0),"Proficient (66.77, conf=0.67)",PASS,0.23
+MTC-22,Held-Out Proficient,"Hours=20, Att=80%, Prev=81, Tut=3, Res=High, ParInv=Low",Proficient (69.0),"Proficient (68.41, conf=0.89)",PASS,0.59
+MTC-23,Held-Out Proficient,"Hours=17, Att=93%, Prev=95, Tut=1, Res=Low, ParInv=High",Proficient (69.0),"Proficient (68.85, conf=0.85)",PASS,0.15
+MTC-24,Held-Out Proficient,"Hours=20, Att=78%, Prev=85, Tut=1, Res=Medium, ParInv=High",Proficient (69.0),"Proficient (68.75, conf=0.91)",PASS,0.25
+MTC-25,Held-Out Advanced,"Hours=21, Att=91%, Prev=53, Tut=1, Res=Medium, ParInv=High",Advanced (71.0),"Advanced (71.53, conf=0.98)",PASS,0.53
+MTC-26,Held-Out Advanced,"Hours=24, Att=89%, Prev=69, Tut=3, Res=Medium, ParInv=High",Advanced (70.0),"Advanced (70.62, conf=0.80)",PASS,0.62
+MTC-27,Held-Out Advanced,"Hours=34, Att=92%, Prev=68, Tut=0, Res=Medium, ParInv=High",Advanced (75.0),"Advanced (74.55, conf=1.00)",PASS,0.45
+MTC-28,Held-Out Advanced,"Hours=23, Att=87%, Prev=87, Tut=1, Res=High, ParInv=High",Advanced (73.0),"Advanced (72.86, conf=1.00)",PASS,0.14
+MTC-29,Held-Out Advanced,"Hours=26, Att=96%, Prev=64, Tut=2, Res=High, ParInv=High",Advanced (72.0),"Advanced (72.64, conf=1.00)",PASS,0.64
+MTC-30,Held-Out Advanced,"Hours=32, Att=94%, Prev=55, Tut=4, Res=High, ParInv=Medium",Advanced (75.0),"Advanced (74.83, conf=1.00)",PASS,0.17
+MTC-31,Held-Out Advanced,"Hours=23, Att=94%, Prev=76, Tut=3, Res=High, ParInv=Medium",Advanced (72.0),"Advanced (71.63, conf=0.99)",PASS,0.37
+MTC-32,Held-Out Advanced,"Hours=22, Att=98%, Prev=58, Tut=0, Res=Medium, ParInv=Medium",Advanced (70.0),"Proficient (69.24, conf=0.66)",FAIL,0.76
+MTC-33,Held-Out Advanced,"Hours=21, Att=83%, Prev=61, Tut=2, Res=High, ParInv=Medium",Advanced (71.0),"Advanced (70.86, conf=0.92)",PASS,0.14
+MTC-34,Held-Out Advanced,"Hours=27, Att=78%, Prev=85, Tut=0, Res=High, ParInv=High",Advanced (72.0),"Advanced (71.74, conf=0.98)",PASS,0.26
+MTC-35,Held-Out Advanced,"Hours=21, Att=96%, Prev=59, Tut=2, Res=Medium, ParInv=Medium",Advanced (70.0),"Advanced (70.06, conf=0.66)",PASS,0.06
+MTC-36,Held-Out Advanced,"Hours=23, Att=87%, Prev=96, Tut=2, Res=Medium, ParInv=High",Advanced (72.0),"Advanced (71.76, conf=0.98)",PASS,0.24
+MTC-37,Raw Missing Value Imputed,"Hours=25, Att=97%, Prev=85, Tut=2, Res=High, ParInv=Low",Advanced (74.0),"Advanced (73.91, conf=1.00)",PASS,0.09
+MTC-38,Raw Missing Value Imputed,"Hours=21, Att=79%, Prev=86, Tut=1, Res=Low, ParInv=Medium",Developing (66.0),"Developing (65.93, conf=0.92)",PASS,0.07
+MTC-39,Raw Missing Value Imputed,"Hours=14, Att=78%, Prev=62, Tut=1, Res=Medium, ParInv=Medium",Developing (63.0),"Developing (63.85, conf=1.00)",PASS,0.85
+MTC-40,Extreme High-Score Student,"Hours=19, Att=70%, Prev=54, Tut=0, Res=Low, ParInv=Medium",Advanced (89.0),"Developing (60.99, conf=1.00)",FAIL,28.01
+MTC-41,Extreme High-Score Student,"Hours=18, Att=86%, Prev=60, Tut=2, Res=Medium, ParInv=High",Advanced (88.0),"Proficient (68.01, conf=0.96)",FAIL,19.99
+MTC-42,Extreme High-Score Student,"Hours=28, Att=90%, Prev=91, Tut=0, Res=Medium, ParInv=Low",Advanced (98.0),"Advanced (70.90, conf=0.95)",PASS,27.1
+MTC-43,Boundary Minimum Inputs,"Hours=1, Att=60%, Prev=50, Tut=0",Developing (valid score),"Developing (53.53, conf=1.00)",PASS,N/A
+MTC-44,Boundary Maximum Inputs,"Hours=44, Att=100%, Prev=100, Tut=8",Advanced (valid score),"Advanced (81.67, conf=1.00)",PASS,N/A
+MTC-45,Invalid Out-of-Range (Attendance > 100),Invalid Out-of-Range (Attendance > 100),Rejected by validate_student_input(),Rejected: Attendance must be between 60 and 100 (got 150).,PASS,N/A
+MTC-46,Invalid Negative Input (Hours_Studied < 1),Invalid Negative Input (Hours_Studied < 1),Rejected by validate_student_input(),Rejected: Hours_Studied must be between 1 and 44 (got -5).,PASS,N/A
+MTC-47,Invalid Out-of-Range (Sleep_Hours > 10),Invalid Out-of-Range (Sleep_Hours > 10),Rejected by validate_student_input(),Rejected: Sleep_Hours must be between 4 and 10 (got 18).,PASS,N/A
+MTC-48,Invalid Categorical Option (Gender='Other'),Invalid Categorical Option (Gender='Other'),Rejected by validate_student_input(),"Rejected: Gender must be one of ['Male', 'Female'] (got Other).",PASS,N/A
+MTC-49,Missing Required Value (Attendance=None),Missing Required Value (Attendance=None),Rejected by validate_student_input(),Rejected: Missing required feature(s): Attendance,PASS,N/A
+MTC-50,Missing Feature Key (Hours_Studied omitted),Missing Feature Key (Hours_Studied omitted),Rejected by validate_student_input(),Rejected: Missing required feature(s): Hours_Studied,PASS,N/A

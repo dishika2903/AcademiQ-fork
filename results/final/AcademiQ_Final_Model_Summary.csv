@@ -1,5 +1,0 @@
-Model,Input_Scope,Test_R2,Test_MAE,Test_RMSE,Selected_Status
-Simple Linear Regression,Hours_Studied Only,0.23198102173895407,2.447574620435883,3.294845052259989,Baseline (Underfitting)
-Multiple Linear Regression,All 19 Student Factors,0.7699333983801845,0.4498334613217093,1.803332495000781,CHAMPION MODEL (Optimal Parity & Interpretability)
-Polynomial Regression (Degree 2),All 19 Factors + Degree-2 Interactions,0.7684070249848425,0.46596633160245,1.809304696862816,Evaluated (Capacity Plateau / Overfitting Risk)
-PCA + Multiple Linear Regression,28 Principal Components (95.64% Var),0.6673744666723505,1.0948886696363098,2.1683371555122957,Evaluated (Dimensionality Reduction Trade-off)
