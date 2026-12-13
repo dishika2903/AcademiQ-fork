@@ -103,7 +103,7 @@ if page == "🏠 Home":
 | 1 | AcademiQ_01_EDA | Exploratory Data Analysis & Anomaly Detection |
 | 2 | AcademiQ_02_Preprocessing | Leakage-Safe Preprocessing & 80:20 Split |
 | 3 | AcademiQ_03_Regression | SLR · MLR · Polynomial Regression Modeling |
-| 4 | AcademiQ_04_Feature_Analysis | SelectKBest + MLR Coefficient Analysis |
+| 4 | AcademiQ_04_Feature_Analysis | PCA Dimensionality Reduction + MLR Coefficient Analysis |
 | 5 | AcademiQ_05_Final_Integration | Synthesis, Benchmarks & Inference |
 """)
     st.divider()
@@ -241,66 +241,53 @@ elif page == "🤖 Model Results":
 # PAGE 4: FEATURE ANALYSIS
 # =============================================================================
 elif page == "🏆 Feature Analysis":
-    st.title("🏆 Student Factor Analysis")
+    st.title("🏆 Student Factor & PCA Analysis")
 
-    feat_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_Feature_Selection_Results.csv"
-    if feat_path.exists():
-        feat_df = pd.read_csv(feat_path)
-        st.subheader("SelectKBest F-Scores (Univariate ANOVA)")
-        st.dataframe(feat_df, use_container_width=True, hide_index=True)
+    pca_ev_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_PCA_Explained_Variance.csv"
+    pca_cmp_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_PCA_Regression_Comparison.csv"
+    coef_path = PROJECT_ROOT / "results" / "feature_analysis" / "AcademiQ_MLR_Feature_Coefficients.csv"
 
-        st.divider()
-        st.subheader("Feature Importance Bar Chart")
+    if pca_ev_path.exists() and coef_path.exists():
+        ev_df = pd.read_csv(pca_ev_path)
+        coef_df = pd.read_csv(coef_path)
 
-        # Try to plot from CSV
-        try:
-            fc = feat_df.columns[0]
-            sc = feat_df.columns[1] if len(feat_df.columns) > 1 else None
-            if sc:
-                top = feat_df.sort_values(by=sc, ascending=False).head(15)
-                colors = ["#4C72B0" if i < 4 else "#7FB3D3" for i in range(len(top))]
-                fig, ax = plt.subplots(figsize=(11, 6))
-                bars = ax.barh(top[fc].astype(str), top[sc].astype(float), color=colors,
-                               edgecolor="white", linewidth=0.5)
-                ax.invert_yaxis()
-                ax.set_xlabel("ANOVA F-Score", fontsize=12)
-                ax.set_title("Top Student Factors by Predictive Strength\n(SelectKBest with F-Regression)",
-                             fontsize=13, fontweight="bold")
-                max_val = top[sc].astype(float).max()
-                for bar, val in zip(bars, top[sc].astype(float)):
-                    ax.text(bar.get_width() + max_val * 0.01,
-                            bar.get_y() + bar.get_height() / 2,
-                            f"{val:.1f}", va="center", fontsize=9)
-                from matplotlib.patches import Patch
-                legend_elements = [
-                    Patch(facecolor="#4C72B0", label="Top 4 (Dominant Predictors)"),
-                    Patch(facecolor="#7FB3D3", label="Secondary Predictors"),
-                ]
-                ax.legend(handles=legend_elements, fontsize=10)
-                plt.tight_layout()
-                st.pyplot(fig)
-                plt.close()
-        except Exception as e:
-            img_fi = PROJECT_ROOT / "results" / "final" / "AcademiQ_Feature_Importance.png"
-            if img_fi.exists():
-                st.image(str(img_fi), use_column_width=True)
-            else:
-                st.error(f"Could not plot feature importance: {e}")
+        retained_pcs = int(ev_df["Retained_95Pct"].sum())
+        retained_var = float(ev_df.loc[ev_df["Retained_95Pct"], "Explained_Variance_Ratio"].sum())
+
+        st.subheader("PCA Dimensionality Reduction (95% Variance Target)")
+        pc1, pc2, pc3 = st.columns(3)
+        pc1.metric("Preprocessed Features", f"{len(ev_df)}")
+        pc2.metric("Retained Components", f"{retained_pcs}")
+        pc3.metric("Explained Variance", f"{retained_var * 100:.2f}%")
+
+        img_pca_ev = PROJECT_ROOT / "results" / "final" / "AcademiQ_PCA_Explained_Variance.png"
+        if img_pca_ev.exists():
+            st.image(str(img_pca_ev), use_column_width=True)
+        else:
+            st.warning("PCA explained variance plot not found. Run notebook 04 (AcademiQ_04_Feature_Analysis.ipynb) to regenerate it.")
+
+        if pca_cmp_path.exists():
+            st.divider()
+            st.subheader("PCA + MLR vs Baseline Regression Comparison")
+            cmp_df = pd.read_csv(pca_cmp_path)
+            st.dataframe(cmp_df, use_container_width=True, hide_index=True)
+            st.info(
+                "PCA compresses 43 standardized features into 28 orthogonal components (95.64% variance), "
+                "but unsupervised dimensionality reduction lowers test R² compared to full-feature MLR."
+            )
 
         st.divider()
-        st.subheader("Key Findings")
-        st.markdown("""
-| Rank | Factor | F-Score | Interpretation |
-|---|---|---|---|
-| 1 | Attendance | 2666.48 | Strongest single predictor of exam outcome |
-| 2 | Hours_Studied | 1244.44 | Structured study time is second-highest impact |
-| 3 | Previous_Scores | 162.90 | Past performance signals future readiness |
-| 4 | Tutoring_Sessions | 131.86 | Supplemental instruction adds measurable value |
-""")
+        st.subheader("Champion MLR Feature Coefficients (Top 15)")
+        st.dataframe(coef_df.head(15), use_container_width=True, hide_index=True)
+
+        img_fi = PROJECT_ROOT / "results" / "final" / "AcademiQ_Feature_Importance.png"
+        if img_fi.exists():
+            st.image(str(img_fi), use_column_width=True)
+
         st.warning("These are correlational associations, not causal proof. Unmeasured confounders may influence both habits and scores simultaneously.")
 
     else:
-        st.error("Feature results file not found. Run notebook 04 first.")
+        st.error("Feature analysis results not found. Run notebook 04 first.")
 
 # =============================================================================
 # PAGE 5: PREDICT SCORE
