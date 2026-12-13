@@ -4,6 +4,78 @@ This guide is designed so you can explain **every concept, number, and design ch
 
 ---
 
+## Part 0: Detailed End-to-End Project Workflow
+
+If the evaluator asks **"Walk me through the complete workflow of your project from start to finish"**, follow these 7 steps in order:
+
+```
+[1. Raw Dataset: Student Performance Factors.csv (6,607 rows x 20 cols)]
+                                │
+                                ▼
+[2. Data Cleaning & EDA]
+   - Check duplicates (0 found) & missing values (235 categorical cells).
+   - Cap 1 score outlier (Exam_Score 101 -> 100).
+   - Plot Feature Correlation Heatmap (numerical features only, r in [-1, +1]).
+                                │
+                                ▼
+[3. Leakage-Safe 80:20 Split & Target Derivation]
+   - Drop Exam_Score from predictors X (keep 19 features).
+   - Split BEFORE any fitting: 5,285 Training / 1,322 Held-Out Test.
+   - Compute tertiles on Training scores ONLY:
+     * Developing: <= 66.0  |  Proficient: 66.0 < x <= 69.0  |  Advanced: > 69.0
+                                │
+                                ▼
+[4. Preprocessing Pipeline (Fitted on Training Data Only)]
+   - 6 Numerical features  -> Median Imputer + StandardScaler
+   - 13 Categorical features -> Mode Imputer + OneHotEncoder (handle_unknown="ignore")
+   - Produces 40 clean encoded features; saved as models/saved_models/preprocessor.pkl
+                                │
+                ┌───────────────┴───────────────┐
+                ▼                               ▼
+[5A. Classification Branch]        [5B. Regression Branch]
+ - Logistic Regression (96.90% Acc) - Simple Linear Regression (Hours_Studied: R²=0.23)
+ - Random Forest (82.00% Acc)       - Multiple Linear Regression (All 19: R²=0.77, MAE=0.45)
+ - Decision Tree (70.88% Acc)       - Saved: simple_linear & multiple_linear .pkl
+ - 5-Fold Stratified CV & 3x3 CM    - 5-Fold CV & Actual vs Predicted Residual Plot
+                │                               │
+                └───────────────┬───────────────┘
+                                ▼
+[6. Supporting Experiments (In AcademiQ_Classification.ipynb)]
+   - PCA: 25 components retain 95.44% variance; Macro F1 drops (0.968 -> 0.779) -> keep original features.
+   - Feature Ablation: Removing Attendance drops Acc by -41.68%; Hours_Studied by -28.06%.
+                                │
+                                ▼
+[7. Testing, Validation & Streamlit Deployment]
+   - 11/11 System & UI tests pass (tests/test_academiq.py -> reports/project_test_report.csv).
+   - 50-Case Model Test Report (47/50 pass -> reports/model_test_report.csv).
+   - 7-Section Streamlit App (app.py) serving live Classification + Regression predictions.
+```
+
+### Step-by-Step Explanation (What Happens at Each Stage)
+
+1. **Step 1 — Data Loading (`data/raw/Student Performance Factors.csv`):**
+   - Loads `6,607` student records with `19` input features (study habits, attendance, sleep, parental involvement, resources, etc.) and `1` target column (`Exam_Score`).
+2. **Step 2 — Exploratory Data Analysis & Hygiene:**
+   - Checks for duplicate rows (`0` found) and missing cells (`235` total across `Teacher_Quality`, `Parental_Education_Level`, and `Distance_from_Home`).
+   - Fixes `1` impossible score (`101` → `100`) so all scores stay on a valid `0–100` scale.
+   - Generates `results/feature_correlation_heatmap.png` to inspect linear relationships among numerical features (clearly labelled so it is never confused with a confusion matrix).
+3. **Step 3 — Splitting & Target Creation (Zero Leakage):**
+   - Separates `X` (`19` predictors) from `Exam_Score` so the model never sees the exam score during prediction.
+   - Splits `80:20` (`5,285` train / `1,322` test) **first**, then computes the `33.3%` (`66.0`) and `66.7%` (`69.0`) percentiles **strictly on the training scores** to create `Developing`, `Proficient`, and `Advanced` labels.
+4. **Step 4 — Preprocessing (`preprocessor.pkl`):**
+   - Fits median imputation + `StandardScaler` on the `6` numerical columns and mode imputation + `OneHotEncoder` on the `13` categorical columns **using training data only**, then transforms both train and test sets (`40` encoded features, `0` missing values) and saves `data/processed/*.csv`.
+5. **Step 5 — Model Training & Evaluation:**
+   - **Classification:** Trains `LogisticRegression`, `DecisionTreeClassifier`, and `RandomForestClassifier` inside scikit-learn `Pipeline` objects; evaluates Accuracy, Macro Precision, Macro Recall, Macro F1, 5-Fold Stratified CV, and `3×3` Confusion Matrices. **Logistic Regression wins** (`96.90%` test accuracy, `0.9680` Macro F1).
+   - **Regression:** Trains `SimpleLinearRegression` (`Hours_Studied` baseline) and `MultipleLinearRegression` (all `19` features) on the exact same split; evaluates MAE, MSE, RMSE, R², and 5-Fold CV. **Multiple Linear Regression wins** (`MAE = 0.4523`, `RMSE = 1.8044`, `R² = 0.7697`).
+6. **Step 6 — PCA & Feature Ablation:**
+   - **PCA** compresses `40` features into `25` components (`95.44%` variance) on training data only, showing that unsupervised compression hurts classification (`0.9680 → 0.7790` Macro F1).
+   - **Feature Ablation** removes individual features and feature groups from Logistic Regression, proving `Attendance` (`-41.68%` Acc) and `Hours_Studied` (`-28.06%` Acc) are the strongest drivers while `Sleep_Hours`, `School_Type`, and `Gender` have near-zero impact.
+7. **Step 7 — Testing, Validation & Streamlit App (`app.py`):**
+   - Runs `tests/test_academiq.py` (`11/11` system checks) and `tests/generate_model_test_report.py` (`50` real & edge-case inputs → `47/50` pass).
+   - Launches `app.py` with 7 sections: Home, Live Prediction (Category + Score), Model Comparison, Confusion Matrix, PCA Analysis, Feature Ablation, and Testing & Validation.
+
+---
+
 ## Part 1: Technical Terms Explained in Layman Language
 
 ### 1. Machine Learning, Classification, and Regression
